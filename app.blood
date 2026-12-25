@@ -193,11 +193,41 @@ pub fn Client.resolve<T: ToChat>(mut c: Client, to: T) -> hemogram.tl.enums.Inpu
     }
 }
 
-priv fn Client.resolve_id(c: Client, id: i64) -> hemogram.tl.enums.InputPeer from {} fails { Error } {
+fn Client.resolve_id(mut c: Client, id: i64) -> hemogram.tl.enums.InputPeer from {} needs { Network } fails { Error } {
     if id == c.login.user_id { return .Self_ }
     if c.peers.input(id) is .Some(p) { return p.clone() }
-    // Bots may leave the hash out for anyone who has talked to them.
-    if c.login.bot { return input_with(id, 0) }
+    // Bots may leave the hash out for anyone who has talked to them. For channels/supergroups
+    // a zero access hash is often rejected, so try to learn the real hash first.
+    if c.login.bot {
+        if id < -CHANNEL_MARK {
+            let channel_id = -id - CHANNEL_MARK
+            let r = try { hemogram.tl.fns.channels.GetChannels { id: [.InputChannel(hemogram.tl.types.InputChannel { channel_id, access_hash: 0 })] }.send(mut c)? }
+            match r {
+                .Ok(answer) => {
+                    match answer {
+                        .Chats(x) => c.peers.learn_chats(x.chats)
+                        .Slice(x) => c.peers.learn_chats(x.chats)
+                    }
+                    if c.peers.input(id) is .Some(p) { return p.clone() }
+                }
+                .Err(_) => {}
+            }
+            let peer0 = input_with(id, 0)
+            let pd = try { hemogram.tl.fns.messages.GetPeerDialogs {
+                peers: [.InputDialogPeer(hemogram.tl.types.InputDialogPeer { peer: peer0.clone() })],
+            }.send(mut c)? }
+            match pd {
+                .Ok(answer) => {
+                    match answer {
+                        .PeerDialogs(x) => { c.peers.learn_chats(x.chats); c.peers.learn_users(x.users) }
+                    }
+                    if c.peers.input(id) is .Some(p) { return p.clone() }
+                }
+                .Err(_) => {}
+            }
+        }
+        return input_with(id, 0)
+    }
     fail Error.UnknownPeer { who: "$id" }
 }
 
