@@ -63,6 +63,10 @@ A session file gives full access to the account. It is written with mode 0600.
 | `message.reply("hi")` | `app.reply(m, "hi")?` |
 | `message.edit("hi")`, `.delete()`, `.forward(to)` | `app.edit(m, "hi")?`, `app.delete(m)?`, `app.forward(m, to)?` |
 | `query.answer("ok")` | `app.answer(q, "ok")?` |
+| `app.get_messages(chat, ids)` | `app.get_messages(chat, [id])?` |
+| `message.copy(chat)` | `app.copy_message(m, chat)?` |
+| `client.get_chat_member(channel, user)` | `app.is_member(channel, user)?` |
+| `message.forward_from_chat` / `message.forward_from_message_id` | `m.forward_from_chat()`, `m.forward_from_msg_id()` |
 | `app.invoke(functions.help.GetConfig())` | `hemogram.tl.fns.help.GetConfig {}.send(mut app)?` |
 
 Handlers are not decorators because Blood cannot store closures. An id written as a literal needs

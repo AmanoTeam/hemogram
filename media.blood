@@ -1,0 +1,196 @@
+/// Fetching messages by id, copying a message to another chat, and checking channel
+/// membership, on top of [[Client.send_message]].
+///
+/// Copying re-sends a message's media by reference (the document or photo id Telegram already
+/// handed us), so nothing is downloaded or uploaded. When Telegram rejects a stale
+/// `file_reference`, the source message is re-fetched once for a fresh reference and the raw
+/// copy is retried; it never falls back to forwarding.
+namespace hemogram
+
+/// Whether the message carries media the server described.
+pub fn Message.has_media(m: Message) -> bool { m.raw.media is .Some(_) }
+
+/// The chat this message was forwarded from, as a marked id ([[Chat.id]]), or 0 if it was
+/// not forwarded from a chat (for example, forwarded from a user who hides their account).
+pub fn Message.forward_from_chat(m: Message) -> i64 {
+    let .Some(.MessageFwdHeader(h)) = m.raw.fwd_from.clone() else { return 0 }
+    let .Some(f) = h.from_id else { return 0 }
+    marked_id(f)
+}
+
+/// The id of the original message in the chat it was forwarded from, or 0.
+pub fn Message.forward_from_msg_id(m: Message) -> i32 {
+    let .Some(.MessageFwdHeader(h)) = m.raw.fwd_from.clone() else { return 0 }
+    h.channel_post ?? 0
+}
+
+/// The media of `m` as an input media that anyone who can see `m` can send, or `.None`
+/// when `m` has no document or photo to resend.
+fn input_media_of(m: Message) -> Option<hemogram.tl.enums.InputMedia> {
+    let .Some(raw) = m.raw.media else { return .None }
+    let decoded = try { hemogram.tl.enums.MessageMedia.from_raw(raw)? }
+    let .Some(media) = decoded.ok() else { return .None }
+    match media {
+        .Document(d) => {
+            let .Some(.Document(doc)) = d.document else { return .None }
+            .Some(.Document(hemogram.tl.types.InputMediaDocument {
+                spoiler: d.spoiler,
+                ttl_seconds: d.ttl_seconds,
+                id: .InputDocument(hemogram.tl.types.InputDocument {
+                    id: doc.id,
+                    access_hash: doc.access_hash,
+                    file_reference: doc.file_reference.clone(),
+                }),
+            }))
+        }
+        .Photo(p) => {
+            let .Some(.Photo(photo)) = p.photo else { return .None }
+            .Some(.Photo(hemogram.tl.types.InputMediaPhoto {
+                spoiler: p.spoiler,
+                ttl_seconds: p.ttl_seconds,
+                id: .InputPhoto(hemogram.tl.types.InputPhoto {
+                    id: photo.id,
+                    access_hash: photo.access_hash,
+                    file_reference: photo.file_reference.clone(),
+                }),
+            }))
+        }
+        _ => .None
+    }
+}
+
+fn send_media_raw(mut c: Client, peer: hemogram.tl.enums.InputPeer, move media: hemogram.tl.enums.InputMedia, text: str, entities: Option<Vec<hemogram.tl.enums.MessageEntity>>, reply_markup: Option<hemogram.tl.enums.ReplyMarkup>) -> std.Result<Message, Error> from {} needs { Network } fails { Error } {
+    let sent = try hemogram.tl.fns.messages.SendMedia {
+        peer: peer.clone(),
+        media,
+        message: text.clone(),
+        random_id: random_id()?,
+        entities: entities.clone(),
+        reply_markup: reply_markup.clone(),
+        silent: true,
+    }.send(mut c)
+    match sent {
+        .Ok(answer) => .Ok(c.sent_message(answer, peer, text)?)
+        .Err(e) => .Err(e)
+    }
+}
+
+/// Re-sends `m` to `to` without the forwarded-from header: a document or photo by
+/// reference (caption and entities kept, sent silently), or text re-sent as a message.
+/// When Telegram rejects a stale file reference, the source message is re-fetched once
+/// to obtain a fresh reference and the raw copy is retried. This never forwards.
+pub fn Client.copy_message<T: ToChat>(mut c: Client, m: Message, to: T) -> Message from {} needs { Network } fails { Error } {
+    let peer = c.resolve(to)?
+    let media_opt = input_media_of(m)
+    if media_opt is .Some(media) {
+        let first = send_media_raw(mut c, peer.clone(), move media, m.text.clone(), m.raw.entities.clone(), m.raw.reply_markup.clone())?
+        match first {
+            .Ok(msg) => return msg
+            .Err(e) => {
+                if !e.is_rpc("FILE_REFERENCE_EXPIRED") && !e.is_rpc("MEDIA_EMPTY") { fail e.clone() }
+                let fresh = try { c.get_messages(m.chat.id, [m.id])? } catch { _ => { fail e.clone() } }
+                if fresh.is_empty() { fail e.clone() }
+                let src = fresh[0].clone()
+                let .Some(media2) = input_media_of(src) else { fail e.clone() }
+                let second = send_media_raw(mut c, peer, move media2, src.text.clone(), src.raw.entities.clone(), src.raw.reply_markup.clone())?
+                match second {
+                    .Ok(msg) => return msg
+                    .Err(e2) => fail e2.clone()
+                }
+            }
+        }
+    }
+    // No copyable document/photo media. Re-send as text when there is text (also covers
+    // messages whose only "media" is a web-page preview).
+    if !m.text.is_empty() || !m.has_media() {
+        let answer = hemogram.tl.fns.messages.SendMessage {
+            peer: peer.clone(),
+            message: m.text.clone(),
+            random_id: random_id()?,
+            entities: m.raw.entities.clone(),
+            reply_markup: m.raw.reply_markup.clone(),
+            silent: true,
+        }.send(mut c)?
+        return c.sent_message(answer, peer, m.text)?
+    }
+    fail Error.Config { what: "copy_message: media cannot be copied as a raw document or photo" }
+}
+
+fn Peers.messages(mut p: Peers, answer: hemogram.tl.enums.messages.Messages, ids: Vec<i32>) -> Vec<Message> {
+    let raw_messages: Vec<hemogram.tl.enums.Message> = match answer {
+        .Messages(x) => {
+            p.learn_users(x.users)
+            p.learn_chats(x.chats)
+            x.messages.clone()
+        }
+        .Slice(x) => {
+            p.learn_users(x.users)
+            p.learn_chats(x.chats)
+            x.messages.clone()
+        }
+        .ChannelMessages(x) => {
+            p.learn_users(x.users)
+            p.learn_chats(x.chats)
+            x.messages.clone()
+        }
+        .NotModified(_) => return []
+    }
+    let out: Vec<Message> = []
+    for id in ids {
+        let found = find_message(raw_messages, id)
+        if found is .Some(one) { out.push(p.message(one)) }
+    }
+    out
+}
+
+priv fn find_message(messages: Vec<hemogram.tl.enums.Message>, id: i32) -> Option<hemogram.tl.types.Message> {
+    for one in messages {
+        if one is .Message(m) && m.id == id { return .Some(m.clone()) }
+    }
+    .None
+}
+
+/// The messages with the given ids in `to`, in the order asked for. Ids the server does not
+/// have are skipped. Channels and supergroups go through `channels.getMessages`; other chats
+/// through `messages.getMessages`.
+pub fn Client.get_messages<T: ToChat>(mut c: Client, to: T, ids: Vec<i32>) -> Vec<Message> from {} needs { Network } fails { Error } {
+    if ids.is_empty() { return [] }
+    let peer = c.resolve(to)?
+    let inputs: Vec<hemogram.tl.enums.InputMessage> = []
+    for id in ids { inputs.push(.ID(hemogram.tl.types.InputMessageID { id })) }
+    let answer = match peer {
+        .Channel(x) => hemogram.tl.fns.channels.GetMessages {
+            channel: .InputChannel(hemogram.tl.types.InputChannel { channel_id: x.channel_id, access_hash: x.access_hash }),
+            id: inputs,
+        }.send(mut c)?
+        _ => hemogram.tl.fns.messages.GetMessages { id: inputs }.send(mut c)?
+    }
+    c.peers.messages(answer, ids)
+}
+
+fn participant_is_member(p: hemogram.tl.enums.ChannelParticipant) -> bool {
+    match p {
+        .Banned(_) => false
+        .Left(_) => false
+        _ => true
+    }
+}
+
+/// Whether `user_id` currently belongs to the channel or supergroup `chat`.
+/// Fails with [[Error.Config]] when `chat` is not one.
+pub fn Client.is_member<T: ToChat>(mut c: Client, chat: T, user_id: i64) -> bool from {} needs { Network } fails { Error } {
+    let peer = c.resolve(chat)?
+    let .Channel(x) = peer else { fail Error.Config { what: "is_member needs a channel or supergroup" } }
+    let channel: hemogram.tl.enums.InputChannel = .InputChannel(hemogram.tl.types.InputChannel { channel_id: x.channel_id, access_hash: x.access_hash })
+    let participant = c.resolve_id(user_id)?
+    let answer = try hemogram.tl.fns.channels.GetParticipant { channel, participant }.send(mut c)
+    match answer {
+        .Ok(r) => {
+            let .ChannelParticipant(x) = r
+            participant_is_member(x.participant.clone())
+        }
+        .Err(e) => {
+            if e.is_rpc("USER_NOT_PARTICIPANT") { false } else { fail e.clone() }
+        }
+    }
+}

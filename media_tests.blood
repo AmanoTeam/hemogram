@@ -1,0 +1,131 @@
+namespace hemogram
+
+priv fn media_key() -> std.crypto.SipKey { std.crypto.SipKey.from_bytes([3; 16]) }
+
+priv fn channel_message(id: i32, text: str) -> hemogram.tl.types.Message {
+    hemogram.tl.types.Message {
+        id,
+        peer_id: .Channel(hemogram.tl.types.PeerChannel { channel_id: 7 }),
+        date: 1,
+        message: text.clone(),
+    }
+}
+
+priv fn media_bytes(m: hemogram.tl.enums.MessageMedia) -> Vec<u8> {
+    let out = std.bytes.Bytes.new()
+    m.write(mut out)
+    std.bytes.Bytes.into_vec(move out)
+}
+
+priv fn document_message() -> Message {
+    let doc = hemogram.tl.types.Document {
+        id: 42,
+        access_hash: 99,
+        file_reference: [1, 2, 3],
+        date: 1,
+        mime_type: "video/mp4",
+        size: 123,
+        attributes: [],
+        dc_id: 2,
+    }
+    let raw = hemogram.tl.types.Message {
+        id: 10,
+        peer_id: .Channel(hemogram.tl.types.PeerChannel { channel_id: 7 }),
+        date: 1,
+        message: "caption",
+        media: .Some(hemogram.tl.Raw { data: media_bytes(.Document(hemogram.tl.types.MessageMediaDocument { document: .Some(.Document(doc)) })) }),
+    }
+    Peers.new(media_key()).message(raw)
+}
+
+test "a document message copies by reference" {
+    let m = document_message()
+    assert m.has_media()
+    assert input_media_of(m) is .Some(.Document(d)) && d.id is .InputDocument(i) && i.id == 42 && i.access_hash == 99 && i.file_reference == [1, 2, 3]
+}
+
+test "a photo message copies by reference" {
+    let photo = hemogram.tl.types.Photo {
+        id: 43,
+        access_hash: 98,
+        file_reference: [4, 5],
+        date: 1,
+        sizes: [],
+        dc_id: 2,
+    }
+    let raw = hemogram.tl.types.Message {
+        id: 11,
+        peer_id: .Channel(hemogram.tl.types.PeerChannel { channel_id: 7 }),
+        date: 1,
+        message: "pic",
+        media: .Some(hemogram.tl.Raw { data: media_bytes(.Photo(hemogram.tl.types.MessageMediaPhoto { photo: .Some(.Photo(photo)) })) }),
+    }
+    let m = Peers.new(media_key()).message(raw)
+    assert m.has_media()
+    assert input_media_of(m) is .Some(.Photo(p)) && p.id is .InputPhoto(i) && i.id == 43 && i.access_hash == 98
+}
+
+test "media without a document has nothing to copy by reference" {
+    let raw = hemogram.tl.types.Message {
+        id: 12,
+        peer_id: .Channel(hemogram.tl.types.PeerChannel { channel_id: 7 }),
+        date: 1,
+        message: "web",
+        media: .Some(hemogram.tl.Raw { data: media_bytes(.Empty) }),
+    }
+    let m = Peers.new(media_key()).message(raw)
+    assert m.has_media()
+    assert input_media_of(m) is .None
+}
+
+test "a plain message has no media" {
+    let m = Peers.new(media_key()).message(channel_message(1, "hi"))
+    assert !m.has_media()
+    assert input_media_of(m) is .None
+    assert m.forward_from_chat() == 0 && m.forward_from_msg_id() == 0
+}
+
+test "forwarded_from says where a forward came from" {
+    let raw = hemogram.tl.types.Message {
+        id: 13,
+        peer_id: .User(hemogram.tl.types.PeerUser { user_id: 5 }),
+        fwd_from: .Some(.MessageFwdHeader(hemogram.tl.types.MessageFwdHeader {
+            from_id: .Some(.Channel(hemogram.tl.types.PeerChannel { channel_id: 7 })),
+            date: 1,
+            channel_post: .Some(55),
+        })),
+        date: 1,
+        message: "fwd",
+    }
+    let m = Peers.new(media_key()).message(raw)
+    assert m.forward_from_chat() == -1000000000007
+    assert m.forward_from_msg_id() == 55
+}
+
+test "fetched messages come back in the order asked for" {
+    let answer = hemogram.tl.enums.messages.Messages.Messages(hemogram.tl.types.messages.Messages {
+        messages: [.Message(channel_message(1, "one")), .Message(channel_message(3, "three"))],
+        topics: [],
+        chats: [],
+        users: [],
+    })
+    let p = Peers.new(media_key())
+    let got = p.messages(answer, [3, 1, 9])
+    assert got.len() == 2 && got[0].id == 3 && got[0].text == "three" && got[1].id == 1
+}
+
+test "banned and left participants are not members" {
+    let peer: hemogram.tl.enums.Peer = .User(hemogram.tl.types.PeerUser { user_id: 5 })
+    assert participant_is_member(.Left(hemogram.tl.types.ChannelParticipantLeft { peer })) == false
+    assert participant_is_member(.Banned(hemogram.tl.types.ChannelParticipantBanned {
+        peer,
+        kicked_by: 1,
+        date: 1,
+        banned_rights: .ChatBannedRights(hemogram.tl.types.ChatBannedRights { until_date: 0 }),
+    })) == false
+    assert participant_is_member(.ChannelParticipant(hemogram.tl.types.ChannelParticipant { user_id: 5, date: 1 }))
+    assert participant_is_member(.Creator(hemogram.tl.types.ChannelParticipantCreator {
+        user_id: 5,
+        admin_rights: .ChatAdminRights(hemogram.tl.types.ChatAdminRights {}),
+    }))
+}

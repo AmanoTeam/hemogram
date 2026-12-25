@@ -193,7 +193,7 @@ pub fn Client.resolve<T: ToChat>(mut c: Client, to: T) -> hemogram.tl.enums.Inpu
     }
 }
 
-priv fn Client.resolve_id(c: Client, id: i64) -> hemogram.tl.enums.InputPeer from {} fails { Error } {
+fn Client.resolve_id(c: Client, id: i64) -> hemogram.tl.enums.InputPeer from {} fails { Error } {
     if id == c.login.user_id { return .Self_ }
     if c.peers.input(id) is .Some(p) { return p.clone() }
     // Bots may leave the hash out for anyone who has talked to them.
@@ -236,7 +236,7 @@ priv fn Client.post_message(mut c: Client, peer: hemogram.tl.enums.InputPeer, te
 priv fn random_id() -> i64 needs { std.sys.Random } fails { Error } { std.bytes.load_u64_le(random_bytes(8)?, 0).to_i64() }
 
 /// The message in the answer to a request that made or changed one.
-priv fn Client.sent_message(mut c: Client, answer: hemogram.tl.enums.Updates, peer: hemogram.tl.enums.InputPeer, text: str) -> Message from {} fails { Error } {
+fn Client.sent_message(mut c: Client, answer: hemogram.tl.enums.Updates, peer: hemogram.tl.enums.InputPeer, text: str) -> Message from {} fails { Error } {
     if answer is .UpdateShortSentMessage(s) {
         let to: hemogram.tl.enums.Peer = match peer {
             .User(x) => .User(hemogram.tl.types.PeerUser { user_id: x.user_id })
