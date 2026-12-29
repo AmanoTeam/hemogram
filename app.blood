@@ -32,10 +32,10 @@ pub service Handlers {
 
 /// Connects and signs in, keeping the session in `<name>.session`.
 ///
-/// What `options` leaves out comes from `TG_API_ID`, `TG_API_HASH` and `TG_BOT_TOKEN`. Without a
+/// What `config` leaves out comes from `TG_API_ID`, `TG_API_HASH` and `TG_BOT_TOKEN`. Without a
 /// bot token, the first run asks for a phone number and code on the terminal.
-pub fn start(name: str, options: Options = Options {}) -> Client needs { Online } fails { Error } {
-    let o = options.clone()
+pub fn start(name: str, config: Config = Config {}) -> Client needs { Online } fails { Error } {
+    let o = config.clone()
     if o.api_id == 0 { o.api_id = std.num.parse_i32(std.sys.Env.var("TG_API_ID") ?? "") ?? 0 }
     if o.api_hash.is_empty() { o.api_hash = std.sys.Env.var("TG_API_HASH") ?? "" }
     if o.bot_token.is_empty() { o.bot_token = std.sys.Env.var("TG_BOT_TOKEN") ?? "" }
@@ -45,22 +45,17 @@ pub fn start(name: str, options: Options = Options {}) -> Client needs { Online 
     let path = "$name.session"
     let c = Client.connect(o, Login.load(path)?)?
     c.path = path
-    let ready = try c.enter()
-    match ready {
-        .Ok(_) => c
-        .Err(e) => {
-            c.close()
-            fail e.clone()
-        }
-    }
+    errdefer c.close()
+    c.enter()?
+    c
 }
 
 priv fn Client.enter(mut c: Client) needs { Online } fails { Error } {
     if c.login.user_id == 0 {
-        if c.options.bot_token.is_empty() {
+        if c.config.bot_token.is_empty() {
             c.sign_in_on_terminal()?
         } else {
-            let token = c.options.bot_token.clone()
+            let token = c.config.bot_token.clone()
             let _ = c.sign_in_bot(token)?
         }
         c.save()?
@@ -113,9 +108,9 @@ pub fn Client.save(mut c: Client) needs { std.sys.Fs, std.sys.Clock } fails { Er
 }
 
 /// Runs a bot until it is killed or its session is revoked. Returns an exit code for `main`.
-pub fn run(name: str, options: Options = Options {}) -> u8 needs { Online, Handlers } {
+pub fn run(name: str, config: Config = Config {}) -> u8 needs { Online, Handlers } {
     try {
-        let app = start(name, options)?
+        let app = start(name, config)?
         defer app.stop()
         std.sys.Stdio.eprintln("hemogram: running as ${app.me.full_name()} (${app.me.id})")
         while true {
@@ -141,7 +136,7 @@ priv fn dispatch(mut app: Client, event: Event) needs { Handlers } fails { Error
     }
 }
 
-const SAVE_EVERY_NS: u64 = 60_000_000_000
+priv const SAVE_EVERY_NS: u64 = 60_000_000_000
 
 /// Waits for the next thing to happen, reconnecting as often as it takes. Fails only when waiting
 /// longer cannot help, such as when the session was revoked.
@@ -150,7 +145,7 @@ pub fn Client.next_event(mut c: Client) -> Event from {} needs { Online } fails 
     while c.events.len() == 0 {
         if c.peers.dirty && std.sys.Clock.now() - c.saved_ns > SAVE_EVERY_NS { c.save()? }
         let got = try c.next_update(60)
-        match got {
+        match move got {
             .Ok(u) => {
                 pause = 1
                 if u is .Some(updates) {
@@ -158,7 +153,7 @@ pub fn Client.next_event(mut c: Client) -> Event from {} needs { Online } fails 
                 }
             }
             .Err(e) => {
-                if !e.is_temporary() { fail e.clone() }
+                if !e.is_temporary() { fail e }
                 std.sys.Clock.sleep(std.time.seconds(pause))
                 pause = std.num.min(pause * 2, 60)
             }
@@ -171,7 +166,7 @@ pub fn Client.next_event(mut c: Client) -> Event from {} needs { Online } fails 
 pub fn Client.next_message(mut c: Client) -> Message from {} needs { Online } fails { Error } {
     while true {
         let event = c.next_event()?
-        if event is .Message(m) { return m.clone() }
+        if move event is .Message(m) { return m }
     }
     fail Error.Closed { code: 0 }
 }
@@ -213,22 +208,22 @@ priv fn Client.resolve_name(mut c: Client, name: str) -> hemogram.tl.enums.Input
 
 /// Sends text to an id, `"me"`, `"@username"`, or the chat of a message:
 /// `app.send_message("me", "hi", silent: true)?`.
-pub fn Client.send_message<T: ToChat>(mut c: Client, to: T, text: str, extras: Extras = Extras {}) -> Message from {} needs { Network } fails { Error } {
+pub fn Client.send_message<T: ToChat>(mut c: Client, to: T, text: str, options: SendOptions = SendOptions {}) -> Message from {} needs { Network } fails { Error } {
     let peer = c.resolve(to)?
-    c.post_message(peer, text, extras)?
+    c.post_message(peer, text, options)?
 }
 
-priv fn Client.post_message(mut c: Client, peer: hemogram.tl.enums.InputPeer, text: str, extras: Extras) -> Message from {} needs { Network } fails { Error } {
+priv fn Client.post_message(mut c: Client, peer: hemogram.tl.enums.InputPeer, text: str, options: SendOptions) -> Message from {} needs { Network } fails { Error } {
     let reply: Option<hemogram.tl.enums.InputReplyTo> = .None
-    if extras.reply_to != 0 { reply = .Some(.Message(hemogram.tl.types.InputReplyToMessage { reply_to_msg_id: extras.reply_to })) }
+    if options.reply_to != 0 { reply = .Some(.Message(hemogram.tl.types.InputReplyToMessage { reply_to_msg_id: options.reply_to })) }
     let sent = hemogram.tl.fns.messages.SendMessage {
         peer: peer.clone(),
         message: text.clone(),
         random_id: random_id()?,
         reply_to: reply,
-        silent: extras.silent,
-        no_webpage: extras.no_preview,
-        reply_markup: extras.markup(),
+        silent: options.silent,
+        no_webpage: options.no_preview,
+        reply_markup: options.markup(),
     }.send(mut c)?
     c.sent_message(sent, peer, text)?
 }
@@ -248,27 +243,29 @@ priv fn Client.sent_message(mut c: Client, answer: hemogram.tl.enums.Updates, pe
             id: s.id, out: true, date: s.date, peer_id: to, message: text.clone(), media: s.media.clone(), entities: s.entities.clone(),
         })
     }
-    for e in c.peers.events(answer) {
-        if e is .Message(m) { return m.clone() }
-        if e is .Edited(m) { return m.clone() }
+    for e in move c.peers.events(answer) {
+        match move e {
+            .Message(m) | .Edited(m) => return m
+            _ => {}
+        }
     }
     fail Error.Protocol { what: "the server did not say what it sent" }
 }
 
 /// Answers a message in its chat, quoting it. Returns nothing so it can end a handler; to keep the
 /// new message, use `app.send_message(m, text, reply_to: m.id)`.
-pub fn Client.reply(mut c: Client, m: Message, text: str, extras: Extras = Extras {}) needs { Network } fails { Error } {
-    let x = extras.clone()
+pub fn Client.reply(mut c: Client, m: Message, text: str, options: SendOptions = SendOptions {}) needs { Network } fails { Error } {
+    let x = options.clone()
     if x.reply_to == 0 { x.reply_to = m.id }
     let peer = c.resolve_id(m.chat.id)?
     let _ = c.post_message(peer, text, x)?
 }
 
 /// Replaces the text and buttons of a message this account sent.
-pub fn Client.edit(mut c: Client, m: Message, text: str, extras: Extras = Extras {}) needs { Network } fails { Error } {
+pub fn Client.edit(mut c: Client, m: Message, text: str, options: SendOptions = SendOptions {}) needs { Network } fails { Error } {
     let peer = c.resolve_id(m.chat.id)?
     let _ = hemogram.tl.fns.messages.EditMessage {
-        peer, id: m.id, message: .Some(text.clone()), no_webpage: extras.no_preview, reply_markup: extras.markup(),
+        peer, id: m.id, message: .Some(text.clone()), no_webpage: options.no_preview, reply_markup: options.markup(),
     }.send(mut c)?
 }
 

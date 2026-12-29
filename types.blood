@@ -101,9 +101,9 @@ pub enum Button {
     Url { text: str, url: str }
 }
 
-/// Optional extras for messages, given as labelled arguments:
+/// Choices for one message, given as labelled arguments:
 /// `app.send_message("me", "hi", silent: true)`.
-pub struct Extras {
+pub struct SendOptions {
     pub reply_to: i32 = 0
     pub silent: bool = false
     pub no_preview: bool = false
@@ -111,7 +111,7 @@ pub struct Extras {
     pub buttons: Vec<Vec<Button>> = []
 }
 
-fn Extras.markup(x: Extras) -> Option<hemogram.tl.enums.ReplyMarkup> from {} {
+fn SendOptions.markup(x: SendOptions) -> Option<hemogram.tl.enums.ReplyMarkup> from {} {
     if x.buttons.len() == 0 { return .None }
     let rows: Vec<hemogram.tl.enums.KeyboardInlineButtonRow> = []
     for row in x.buttons {

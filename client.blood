@@ -7,7 +7,7 @@ namespace hemogram
 /// What talking to Telegram needs from the system.
 pub bundle Network = { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random }
 
-pub struct Options {
+pub struct Config {
     /// From https://my.telegram.org.
     pub api_id: i32 = 0
     pub api_hash: str = ""
@@ -32,7 +32,7 @@ pub linear struct Client {
     priv conn: Conn
     priv session: Session
     priv login: Login
-    priv options: Options
+    priv config: Config
     /// Whether this connection has been told who we are.
     priv introduced: bool = false
     priv updates: std.VecDeque<Vec<u8>> = std.VecDeque.new()
@@ -48,11 +48,11 @@ pub linear struct Client {
     priv saved_ns: u64 = 0
 }
 
-const NS: u64 = 1_000_000_000
+priv const NS: u64 = 1_000_000_000
 /// How often to ping while idle. The server hangs up after a little more than a minute of silence.
-const PING_EVERY_S: u64 = 45
-const HANGUP_AFTER_S: i32 = 75
-const MAX_RESENDS: u64 = 5
+priv const PING_EVERY_S: u64 = 45
+priv const HANGUP_AFTER_S: i32 = 75
+priv const MAX_RESENDS: u64 = 5
 
 /// Port 443 of a data center, from Telegram's published list.
 pub fn dc_address(dc: i32, test_servers: bool) -> Option<std.sys.SocketAddr> {
@@ -112,26 +112,20 @@ priv fn new_session(l: Login) -> Session needs { std.sys.Random } fails { Error 
 }
 
 /// Connects, reusing `login` if there is one and creating a new key otherwise.
-pub fn Client.connect(move options: Options, move login: Option<Login>) -> Client needs { Network } fails { Error } {
-    let dc = if login is .Some(l) { l.dc } else { options.dc }
-    let test_ = if login is .Some(l) { l.test_servers } else { options.test_servers }
+pub fn Client.connect(move config: Config, move login: Option<Login>) -> Client needs { Network } fails { Error } {
+    let dc = if login is .Some(l) { l.dc } else { config.dc }
+    let test_ = if login is .Some(l) { l.test_servers } else { config.test_servers }
     let names_key = std.crypto.SipKey.random() ?? { fail Error.NoRandom }
     let conn = dial(dc, test_)?
-    let ready = try {
-        let l = if login is .Some(l) { l.clone() } else { new_login(mut conn, dc, test_, options.timeout_s)? }
-        (l.clone(), new_session(l)?)
-    }
-    match move ready {
-        .Ok(r) => Client { conn: move conn, session: r.1.clone(), login: r.0.clone(), options, peers: Peers.restore(r.0.peers, names_key) }
-        .Err(e) => {
-            conn.close()
-            fail e.clone()
-        }
-    }
+    errdefer conn.close()
+    let l = if move login is .Some(l) { l } else { new_login(mut conn, dc, test_, config.timeout_s)? }
+    let session = new_session(l)?
+    let peers = Peers.restore(l.peers, names_key)
+    Client { conn: move conn, session, login: l, config, peers }
 }
 
 pub fn Client.close(move c: Client) needs { std.sys.Net, std.sys.Poll } {
-    let Client { conn, session: _, login: _, options: _, introduced: _, updates: _, last_sent_ns: _, peers: _, me: _, events: _, broken: _, path: _, saved_ns: _ } = move c
+    let Client { conn, session: _, login: _, config: _, introduced: _, updates: _, last_sent_ns: _, peers: _, me: _, events: _, broken: _, path: _, saved_ns: _ } = move c
     conn.close()
 }
 
@@ -157,28 +151,19 @@ pub fn Client.reconnect(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sy
 /// Moves to another data center with a new key. Used while signing in, before the key matters.
 priv fn migrate(mut c: Client, dc: i32) needs { Network } fails { Error } {
     let fresh = dial(dc, c.login.test_servers)?
-    let made = try {
-        let l = new_login(mut fresh, dc, c.login.test_servers, c.options.timeout_s)?
-        (l.clone(), new_session(l)?)
-    }
-    match move made {
-        .Ok(r) => {
-            let old = std.mem.replace(mut c.conn, move fresh)
-            old.close()
-            c.login = r.0.clone()
-            c.session = r.1.clone()
-            c.introduced = false
-            c.broken = false
-        }
-        .Err(e) => {
-            fresh.close()
-            fail e.clone()
-        }
-    }
+    errdefer fresh.close()
+    let login = new_login(mut fresh, dc, c.login.test_servers, c.config.timeout_s)?
+    let session = new_session(login)?
+    let old = std.mem.replace(mut c.conn, move fresh)
+    old.close()
+    c.login = login
+    c.session = session
+    c.introduced = false
+    c.broken = false
 }
 
 /// Wraps the first request of a connection with the layer and client description.
-priv fn introduce(o: Options, body: [u8]) -> Vec<u8> {
+priv fn introduce(o: Config, body: [u8]) -> Vec<u8> {
     let init = std.bytes.Bytes.new()
     hemogram.tl.fns.InitConnection {
         api_id: o.api_id,
@@ -212,7 +197,10 @@ priv fn Client.poll(mut c: Client, deadline: u64) -> Option<Vec<Session.Event>> 
     }
     let rest: Vec<Session.Event> = []
     for e in move events {
-        if e is .Update(body) { c.updates.push_back(body.clone()) } else { rest.push(e) }
+        match move e {
+            .Update(body) => c.updates.push_back(body)
+            other => rest.push(other)
+        }
     }
     .Some(rest)
 }
@@ -226,12 +214,12 @@ pub fn Client.call(mut c: Client, body: [u8]) -> Vec<u8> from {} needs { Network
     while true {
         if c.broken { c.reconnect()? }
         let answer = try c.call_once(body)
-        match answer {
-            .Ok(reply) => return reply.clone()
+        match move answer {
+            .Ok(reply) => return reply
             .Err(e) => {
                 if e.is_temporary() { c.broken = true }
-                let wait = e.rpc_value("FLOOD_WAIT_") ?? { fail e.clone() }
-                if wait > c.options.max_flood_wait_s { fail e.clone() }
+                let wait = e.rpc_value("FLOOD_WAIT_") ?? { fail e }
+                if wait > c.config.max_flood_wait_s { fail e }
                 std.sys.Clock.sleep(std.time.seconds(wait.to_i64()))
             }
         }
@@ -240,22 +228,22 @@ pub fn Client.call(mut c: Client, body: [u8]) -> Vec<u8> from {} needs { Network
 }
 
 priv fn Client.call_once(mut c: Client, body: [u8]) -> Vec<u8> from {} needs { Network } fails { Error } {
-    let deadline = std.sys.Clock.now() + c.options.timeout_s * NS
-    let wrapped = if c.introduced { std.slice.to_vec(body) } else { introduce(c.options, body) }
+    let deadline = std.sys.Clock.now() + c.config.timeout_s * NS
+    let wrapped = if c.introduced { std.slice.to_vec(body) } else { introduce(c.config, body) }
     let id = c.post(wrapped)?
     let resends: u64 = 0
     while true {
         let events = c.poll(deadline)? ?? { fail Error.Io { kind: .TimedOut } }
-        for e in events {
-            match e {
+        for e in move events {
+            match move e {
                 .Result { id: of, body: answer } => {
                     if of == id {
                         c.introduced = true
-                        return answer.clone()
+                        return answer
                     }
                 }
                 .Failed { id: of, code, name } => {
-                    if of == id { fail Error.Rpc { code, name: name.clone() } }
+                    if of == id { fail Error.Rpc { code, name } }
                 }
                 .Resend(of) => {
                     if of == id {
@@ -280,7 +268,7 @@ pub fn Client.ping(mut c: Client) -> u64 needs { Network } fails { Error } {
     let id = c.post(body)?
     let resends: u64 = 0
     while true {
-        let events = c.poll(began + c.options.timeout_s * NS)? ?? { fail Error.Io { kind: .TimedOut } }
+        let events = c.poll(began + c.config.timeout_s * NS)? ?? { fail Error.Io { kind: .TimedOut } }
         for e in events {
             if e is .Result { id: of, .. } && of == id { return std.sys.Clock.now() - began }
             if e is .Resend(of) && of == id {
@@ -311,7 +299,7 @@ priv fn Client.wait_update(mut c: Client, timeout_s: u64) -> Option<hemogram.tl.
         while c.updates.pop_front() is .Some(body) {
             let r = hemogram.tl.Reader.new(body)
             // A newer layer may send constructors this schema lacks; skip those.
-            if (try hemogram.tl.enums.Updates.read(mut r)) is .Ok(u) { return .Some(u.clone()) }
+            if move (try hemogram.tl.enums.Updates.read(mut r)) is .Ok(u) { return .Some(u) }
         }
         if c.session.has_notes() { let _ = c.post([])? }
         let now = std.sys.Clock.now()

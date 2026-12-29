@@ -13,13 +13,13 @@ pub enum SignIn {
 pub fn Client.send_code(mut c: Client, phone: str) -> str from {} needs { Network } fails { Error } {
     let request = hemogram.tl.fns.auth.SendCode {
         phone_number: phone.clone(),
-        api_id: c.options.api_id,
-        api_hash: c.options.api_hash.clone(),
+        api_id: c.config.api_id,
+        api_hash: c.config.api_hash.clone(),
         settings: .CodeSettings(hemogram.tl.types.CodeSettings {}),
     }
     let sent = try { request.send(mut c)? } catch {
         e => {
-            migrate(mut c, moved_to(e) ?? { fail e.clone() })?
+            migrate(mut c, moved_to(e) ?? { fail e })?
             request.send(mut c)?
         }
     }
@@ -51,7 +51,7 @@ pub fn Client.sign_in(mut c: Client, phone: str, code_hash: str, code: str) -> S
     let request = hemogram.tl.fns.auth.SignIn { phone_number: phone.clone(), phone_code_hash: code_hash.clone(), phone_code: .Some(code.clone()) }
     let a = try { request.send(mut c)? } catch {
         e => {
-            if !e.is_rpc("SESSION_PASSWORD_NEEDED") { fail e.clone() }
+            if !e.is_rpc("SESSION_PASSWORD_NEEDED") { fail e }
             let .Password(p) = hemogram.tl.fns.account.GetPassword {}.send(mut c)?
             return .PasswordNeeded(p.hint ?? "")
         }
@@ -81,13 +81,13 @@ pub fn Client.check_password(mut c: Client, password: str) -> SignIn from {} nee
 pub fn Client.sign_in_bot(mut c: Client, token: str) -> i64 needs { Network } fails { Error } {
     let request = hemogram.tl.fns.auth.ImportBotAuthorization {
         flags: 0,
-        api_id: c.options.api_id,
-        api_hash: c.options.api_hash.clone(),
+        api_id: c.config.api_id,
+        api_hash: c.config.api_hash.clone(),
         bot_auth_token: token.clone(),
     }
     let a = try { request.send(mut c)? } catch {
         e => {
-            migrate(mut c, moved_to(e) ?? { fail e.clone() })?
+            migrate(mut c, moved_to(e) ?? { fail e })?
             request.send(mut c)?
         }
     }

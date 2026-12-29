@@ -252,8 +252,8 @@ priv fn emit_shapes(defs: Vec<Def>) -> std.bytes.Bytes fails { SyntaxError } {
     }
     let out = std.bytes.Bytes.new()
     out.push_str(HEADER)
-    out.push_str("const SHAPE_IDS: [u32; ${found.len()}] = [${ids.to_str() ?? ""}]\n")
-    out.push_str("const SHAPE_STARTS: [u16; ${found.len()}] = [${starts.to_str() ?? ""}]\n")
-    out.push_str("const SHAPE_OPS: [u8; $at] = [${ops.to_str() ?? ""}]\n")
+    out.push_str("priv const SHAPE_IDS: [u32; ${found.len()}] = [${ids.to_str() ?? ""}]\n")
+    out.push_str("priv const SHAPE_STARTS: [u16; ${found.len()}] = [${starts.to_str() ?? ""}]\n")
+    out.push_str("priv const SHAPE_OPS: [u8; $at] = [${ops.to_str() ?? ""}]\n")
     out
 }

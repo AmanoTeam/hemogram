@@ -17,9 +17,9 @@ pub struct Login {
     pub peers: Vec<(i64, i64)> = []
 }
 
-const MAGIC: [u8; 4] = b"HMG2"
+priv const MAGIC: [u8; 4] = b"HMG2"
 /// Everything before the peers.
-const LOGIN_LEN: u64 = 4 + 4 + 4 + 8 + 8 + 8 + 256
+priv const LOGIN_LEN: u64 = 4 + 4 + 4 + 8 + 8 + 8 + 256
 
 pub fn Login.to_bytes(l: Login) -> Vec<u8> {
     let out = std.bytes.Bytes.new()
@@ -69,17 +69,16 @@ pub fn Login.load(path: str) -> Option<Login> from {} needs { std.sys.Fs } fails
     .Some(login)
 }
 
-/// Writes the login to `path` with mode 0600, through a temporary file so a crash cannot leave
-/// half of it.
+/// Writes the login to `path` with mode 0600. The old file stays until the new one is safely on
+/// disk, so neither a crash nor a power cut can leave half of it.
 pub fn Login.save(l: Login, path: str) needs { std.sys.Fs } fails { Error } {
-    let temp = "$path.tmp"
     try {
-        std.sys.Fs.remove_tree(temp)?
-        let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(temp), .CreateNew, 384)?
-        let wrote = try std.sys.Fs.write_all(fd, l.to_bytes())
-        std.sys.Fs.close(move fd)?
-        if wrote is .Err(e) { fail std.sys.IoError { kind: e.kind, path: "" } }
-        std.sys.Fs.rename(temp, path)?
+        let file = std.sys.AtomicFile.create(path, 384)?
+        {
+            errdefer file.abort()
+            file.write_all(l.to_bytes())?
+        }
+        file.commit_durable(.Stable)?
     } catch {
         std.sys.IoError { kind, .. } => fail Error.Io { kind }
     }

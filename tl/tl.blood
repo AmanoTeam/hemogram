@@ -27,9 +27,9 @@ pub fn Raw.id(r: Raw) -> u32 {
     if r.data.len() < 4 { 0 } else { std.bytes.load_u32_le(r.data, 0) }
 }
 
-const VECTOR: u32 = 0x1cb5c415
-const BOOL_TRUE: u32 = 0x997275b5
-const BOOL_FALSE: u32 = 0xbc799737
+priv const VECTOR: u32 = 0x1cb5c415
+priv const BOOL_TRUE: u32 = 0x997275b5
+priv const BOOL_FALSE: u32 = 0xbc799737
 
 /// A cursor over serialized TL.
 pub struct Reader { priv src: [u8], priv at: u64 }
@@ -160,7 +160,7 @@ pub fn Reader.rest(mut r: Reader) -> Raw from {} {
     r.raw_since(start)
 }
 
-const MAX_NESTING: u64 = 64
+priv const MAX_NESTING: u64 = 64
 
 /// Moves past one boxed value without decoding it, guided by the tables in `tl/gen/shapes.blood`.
 /// Programs that never look inside a [[Raw]] thus need no code for what may be in there.

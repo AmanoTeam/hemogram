@@ -3,7 +3,7 @@
 namespace hemogram.examples.ping
 
 pub fn main() needs { hemogram.Online } fails { hemogram.Error } {
-    let c = hemogram.Client.connect(hemogram.Options { test_servers: std.os.args().contains("--test") }, .None)?
+    let c = hemogram.Client.connect(hemogram.Config { test_servers: std.os.args().contains("--test") }, .None)?
     defer c.close()
     for _ in 0..3 { std.sys.Stdio.eprintln("ping: ${c.ping()? / 1_000_000} ms") }
 }

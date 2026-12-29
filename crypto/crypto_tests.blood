@@ -83,19 +83,59 @@ test "modpow on small numbers" {
     assert big_from_be(modpow([4u8], [0u8], [1u8, 0xf1])).to_str() == "1"
 }
 
+/// Square and multiply, dividing after every step.
+priv fn ref_modpow(base: [u8], exp: [u8], modulus: [u8]) -> std.bigint.BigInt {
+    let m = big_from_be(modulus)
+    let acc = std.bigint.BigInt.one()
+    for i in 0..exp.len() * 8 {
+        acc = acc.mul(acc).rem(m) ?? std.bigint.BigInt.zero()
+        if (exp[i / 8] >> (7 - i % 8).to_u8()) & 1 == 1 { acc = acc.mul(big_from_be(base)).rem(m) ?? std.bigint.BigInt.zero() }
+    }
+    acc
+}
+
 test "modpow agrees with dividing at every step" (seed: u64, mut t: std.Tape) {
     let modulus: Vec<u8> = [t.draw<u8>() for _ in 0..24]
     modulus[23] |= 1
     modulus[0] |= 128
     let base: Vec<u8> = [t.draw<u8>() for _ in 0..24]
     let exp: Vec<u8> = [t.draw<u8>() for _ in 0..3]
-    let m = big_from_be(modulus)
-    let want = std.bigint.BigInt.one()
-    for i in 0..24 {
-        want = want.mul(want).rem(m)?
-        if (exp[i / 8] >> (7 - i % 8).to_u8()) & 1 == 1 { want = want.mul(big_from_be(base)).rem(m)? }
+    assert big_from_be(modpow(base, exp, modulus)) == ref_modpow(base, exp, modulus)
+}
+
+/// AES-256 on one block as FIPS 197 describes it, a byte at a time and without the round tables.
+priv fn ref_aes(key: [u8], block: [u8]) -> Vec<u8> {
+    let round_keys = expand_encrypt(key)
+    let s: Vec<u8> = std.slice.to_vec(block)
+    for round in 0..=14 {
+        if round > 0 {
+            // SubBytes and ShiftRows: row r moves r columns to the left.
+            let moved: Vec<u8> = [SBOX[s[(i + i % 4 * 4) % 16].to_u64()] for i in 0..16]
+            s = moved
+        }
+        if round > 0 && round < 14 {
+            for col in 0..4 {
+                let c: Vec<u32> = [s[col * 4 + r].to_u32() for r in 0..4]
+                for r in 0..4 {
+                    s[col * 4 + r] = (gf_mul(c[r], 2) ^ gf_mul(c[(r + 1) % 4], 3) ^ c[(r + 2) % 4] ^ c[(r + 3) % 4]).to_u8()
+                }
+            }
+        }
+        for i in 0..16 { s[i] ^= (round_keys[round * 4 + i / 4] >> (24 - i % 4 * 8).to_u32()).to_u8() }
     }
-    assert big_from_be(modpow(base, exp, modulus)) == want
+    s
+}
+
+test "table AES agrees with FIPS 197 step by step" (seed: u64, mut t: std.Tape) {
+    let key: Vec<u8> = [t.draw<u8>() for _ in 0..32]
+    let block: Vec<u8> = [t.draw<u8>() for _ in 0..16]
+    let zero: [u8; 32] = [0; 32]
+    // One IGE block with a zero IV is plain AES.
+    let data = block.clone()
+    ige_encrypt(mut data, key, zero)
+    assert same(data, ref_aes(key, block))
+    ige_decrypt(mut data, key, zero)
+    assert same(data, block)
 }
 
 test "RSA_PAD" {

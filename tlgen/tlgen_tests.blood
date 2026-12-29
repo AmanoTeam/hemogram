@@ -1,0 +1,68 @@
+namespace tlgen
+
+priv const SAMPLE: str = """
+    // a comment
+    ---types---
+    boolTrue#997275b5 = Bool;
+    peerUser#59511722 user_id:long = Peer;
+    peerNone#00000001 = Peer;
+    note#0000000a flags:# loud:flags.0?true from:flags.1?Peer tags:Vector<string> = Note;
+    ---functions---
+    notes.getNote#0000000b id:int = Note;
+    """
+
+priv fn parsed(source: str) -> Vec<Def> fails { SyntaxError } {
+    let defs: Vec<Def> = []
+    parse(source, mut defs)?
+    defs
+}
+
+test "a schema becomes definitions" {
+    let defs = parsed(SAMPLE)?
+    // `boolTrue` is built in.
+    assert defs.len() == 4
+    assert defs[0].name == "peerUser" && defs[0].id == 0x59511722 && defs[0].result == "Peer" && !defs[0].function
+    assert defs[1].fields.is_empty()
+    let note: view Def = defs[2]
+    assert note.fields.len() == 4
+    assert note.fields[1].ty == "true" && note.fields[1].flag is .Some(f) && f.0 == "flags" && f.1 == 0
+    assert note.fields[3].ty == "Vector<string>" && note.fields[3].flag is .None
+    assert defs[3].name == "notes.getNote" && defs[3].function
+}
+
+test "mistakes are reported with their line" {
+    assert (try parsed("good#1 = T;\nbad#2 id:int")) is .Err(e) && e.line == 2
+    assert (try parsed("bad#1 id = T;")) is .Err(e) && e.line == 1
+    assert (try parsed("bad#xyz = T;")) is .Err
+    assert (try parsed("bad#1 x:flags.y?int = T;")) is .Err
+}
+
+test "TL names become Blood names" {
+    assert pascal("inputPeerSelf") == "InputPeerSelf"
+    assert pascal("req_DH_params") == "ReqDHParams"
+    assert path("messages.sendMessage") == "messages.SendMessage"
+    assert ident("self") == "self_" && ident("id") == "id"
+}
+
+test "variants drop their type's name unless that makes two alike" {
+    let defs = parsed("inputPeerSelf#1 = InputPeer;\ninputPeerUser#2 = InputPeer;\nother#3 = InputPeer;")?
+    assert std.text.join(variants([0, 1, 2], defs, "InputPeer"), " ") == "Self_ User Other"
+    let alike = parsed("peerUser#1 = Peer;\nuser#2 = Peer;")?
+    assert std.text.join(variants([0, 1], alike, "Peer"), " ") == "PeerUser User"
+}
+
+test "types that contain each other are refused" {
+    assert (try check_depth(parsed("a#1 b:B = A;\nb#2 a:A = B;")?)) is .Err(e) && e.text.contains("cycle")
+    // Lazy types cut the cycle.
+    assert check_depth(parsed("a#1 u:Update = A;\nupdateA#2 a:A = Update;")?)? > 0
+}
+
+test "the generated files match the schemas" {
+    provide { std.sys.Host } {
+        let out = generate(std.sys.Fs.read_text("../schema/mtproto.tl")?, std.sys.Fs.read_text("../schema/api.tl")?)?
+        assert std.sys.Fs.read("../tl/gen/types.blood")? == out.types.into_vec()
+        assert std.sys.Fs.read("../tl/gen/enums.blood")? == out.enums.into_vec()
+        assert std.sys.Fs.read("../tl/gen/fns.blood")? == out.fns.into_vec()
+        assert std.sys.Fs.read("../tl/gen/shapes.blood")? == out.shapes.into_vec()
+    }
+}

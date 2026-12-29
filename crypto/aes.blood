@@ -1,3 +1,6 @@
+// Kernel: encrypt_block and decrypt_block use 32-bit lookup tables to do SubBytes, ShiftRows and MixColumns at once.
+// Reference: crypto/crypto_tests.blood#ref_aes
+// Test: crypto/crypto_tests.blood#table AES agrees with FIPS 197 step by step
 /// AES-256 in IGE (Infinite Garble Extension) mode, the cipher MTProto uses everywhere.
 ///
 /// `std.crypto` only exposes AES through GCM, so the block cipher lives here. It is the classic

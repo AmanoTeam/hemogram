@@ -1,3 +1,6 @@
+// Kernel: modpow uses Montgomery multiplication over 64-bit limbs with a 4-bit window to avoid dividing.
+// Reference: crypto/crypto_tests.blood#ref_modpow
+// Test: crypto/crypto_tests.blood#modpow agrees with dividing at every step
 /// Modular exponentiation for RSA and Diffie-Hellman. `std.bigint` has no `modpow`, and dividing
 /// after every step would be slow, so this is Montgomery multiplication over 64-bit limbs.
 namespace hemogram

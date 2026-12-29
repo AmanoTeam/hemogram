@@ -14,7 +14,7 @@ pub struct Peers {
     priv dirty: bool = false
 }
 
-const CHANNEL_MARK: i64 = 1_000_000_000_000
+priv const CHANNEL_MARK: i64 = 1_000_000_000_000
 
 /// `key` should be random; see `std.crypto.SipKey.random`.
 pub fn Peers.new(key: std.crypto.SipKey) -> Peers {
@@ -59,7 +59,7 @@ pub fn Peers.learn_users(mut p: Peers, users: Vec<hemogram.tl.enums.User>) {
     }
 }
 
-fn friendly_user(x: hemogram.tl.types.User) -> User from {} {
+priv fn friendly_user(x: hemogram.tl.types.User) -> User from {} {
     User {
         id: x.id,
         first_name: x.first_name.clone() ?? "",
@@ -93,7 +93,7 @@ pub fn Peers.input(p: Peers, id: i64) -> Option<hemogram.tl.enums.InputPeer> fro
     .Some(input_with(id, access_hash))
 }
 
-fn input_with(id: i64, access_hash: i64) -> hemogram.tl.enums.InputPeer from {} {
+priv fn input_with(id: i64, access_hash: i64) -> hemogram.tl.enums.InputPeer from {} {
     if id >= 0 { return .User(hemogram.tl.types.InputPeerUser { user_id: id, access_hash }) }
     if id > -CHANNEL_MARK { return .Chat(hemogram.tl.types.InputPeerChat { chat_id: -id }) }
     .Channel(hemogram.tl.types.InputPeerChannel { channel_id: -id - CHANNEL_MARK, access_hash })

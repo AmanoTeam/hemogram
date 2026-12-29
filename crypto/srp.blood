@@ -22,23 +22,6 @@ priv struct SrpProof { pub m1: Vec<u8>, pub g_a: Vec<u8> }
 
 priv fn salted(data: [u8], salt: [u8]) -> [u8; 32] { sha256_of([salt, data, salt]) }
 
-/// PBKDF2-HMAC-SHA512 for a single 64-byte block.
-priv fn pbkdf2_block(password: [u8], salt: [u8], rounds: u64) -> [u8; 64] {
-    let base = std.crypto.HmacSha512.new(password)
-    let first = base.fork()
-    first.update(salt)
-    first.update([0u8, 0, 0, 1])
-    let u = first.finish()
-    let acc = u
-    for _ in 1..rounds {
-        let h = base.fork()
-        h.update(u[..])
-        u = h.finish()
-        for i in 0..64 { acc[i] ^= u[i] }
-    }
-    acc
-}
-
 /// Computes `M1` and `A` for `inputCheckPasswordSRP`. `a` is 256 bytes of fresh randomness.
 priv fn srp_proof(password: [u8], salt1: [u8], salt2: [u8], g: i32, prime: [u8], g_b: [u8], a: [u8]) -> SrpProof requires prime.len() == 256 {
     let p = big_from_be(prime)
@@ -49,7 +32,9 @@ priv fn srp_proof(password: [u8], salt1: [u8], salt2: [u8], g: i32, prime: [u8],
     let u = sha256_2(g_a, gb)
 
     let ph1 = salted(salted(password, salt1)[..], salt2)
-    let x = salted(pbkdf2_block(ph1[..], salt1, 100_000)[..], salt2)
+    // Fails only for a round count or length out of range, and these are constants.
+    let stretched = std.crypto.pbkdf2_hmac_sha512(ph1[..], salt1, 100_000, 64) ?? []
+    let x = salted(stretched, salt2)
 
     let v = modpow(g_bytes, x[..], prime)
     let kv = big_from_be(k[..]).mul(big_from_be(v)).rem(p) ?? std.bigint.BigInt.zero()

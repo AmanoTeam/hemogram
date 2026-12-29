@@ -81,7 +81,7 @@ test "commands addressed to a bot by name" {
 }
 
 test "buttons become an inline keyboard" {
-    assert Extras {}.markup() is .None
-    let x = Extras { buttons: [[.Callback { text: "Yes", data: "y" }, .Url { text: "Site", url: "https://example.com" }]] }
+    assert SendOptions {}.markup() is .None
+    let x = SendOptions { buttons: [[.Callback { text: "Yes", data: "y" }, .Url { text: "Site", url: "https://example.com" }]] }
     assert x.markup() is .Some(.ReplyInlineMarkup(k)) && k.rows.len() == 1
 }

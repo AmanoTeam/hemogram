@@ -1,0 +1,269 @@
+/// The client against a scripted server: retries, reconnects and lost connections, with no network
+/// and no real waiting.
+namespace hemogram
+
+/// What the server does with the next request.
+priv enum Turn {
+    Answer(Vec<u8>)
+    Refuse { code: i32, name: str }
+    /// Corrects the salt, which makes the client send the request again.
+    BadSalt
+    /// Hangs up without answering.
+    HangUp
+    /// Says nothing, so the call times out.
+    Silence
+}
+
+priv struct Script {
+    turns: std.VecDeque<Turn>
+    inbox: std.bytes.Bytes = std.bytes.Bytes.new()
+    hung_up: bool = false
+    now_ns: u64 = START_NS
+    server_ids: i64 = 0
+    dials: u64 = 0
+    closes: u64 = 0
+    requests: u64 = 0
+}
+
+/// The far end, shared by the fake network, poller and clock: waiting for a silent server is what
+/// moves time.
+priv shareable service Server {
+    /// Adds to what the server will do.
+    fn plan(turn: Turn)
+    fn dial()
+    fn hang_up()
+    fn hear(framed: [u8])
+    fn take() -> Vec<u8>
+    /// Whether a read would return at once.
+    fn ready() -> bool
+    fn pass(ns: u64)
+    fn time() -> u64
+    /// Connections opened, connections closed and packets received.
+    fn counts() -> (u64, u64, u64)
+}
+
+priv fn empty_script() -> Script { Script { turns: std.VecDeque.new() } }
+
+priv const START_NS: u64 = 1_000_000_000
+priv const SALT: i64 = 1234
+
+priv fn auth_key() -> Vec<u8> { [(i * 5 + 1).to_u8() for i in 0..256] }
+
+/// Frames `body` as a packet from the server in the session `session`.
+priv fn say(mut s: Script, session: i64, body: [u8]) {
+    s.server_ids += 1
+    let plain = std.bytes.Bytes.new()
+    plain.push_u64_le(SALT.to_u64())
+    plain.push_u64_le(session.to_u64())
+    plain.push_u64_le(((1_700_000_000i64 << 32) + s.server_ids * 4 + 1).to_u64())
+    plain.push_u32_le(1)
+    plain.push_u32_le(body.len().to_u32())
+    plain.push_bytes(body)
+    for _ in 0..padding_len(plain.len()) { plain.push_byte(0) }
+    let packet = encrypt_message(auth_key(), plain.into_vec(), .Server)
+    s.inbox.push_u32_le(packet.len().to_u32())
+    s.inbox.push_bytes(packet)
+}
+
+/// Takes one packet from the client and plays the next turn.
+priv fn play(mut s: Script, framed: [u8]) {
+    // The transport's greeting.
+    if framed.len() == 4 { return }
+    // A hang-up happens whatever was sent, even a key exchange, which is not encrypted.
+    if s.turns.front() is .Some(t) && t is .HangUp {
+        let _ = s.turns.pop_front()
+        s.requests += 1
+        s.hung_up = true
+        return
+    }
+    let plain = decrypt_message(auth_key(), framed[4..], .Client) ?? []
+    let session = std.bytes.load_u64_le(plain, 8).to_i64()
+    let id = std.bytes.load_u64_le(plain, 16).to_i64()
+    // Acknowledgements travel in a container, before the request.
+    if std.bytes.load_u32_le(plain, 32) == MSG_CONTAINER {
+        let at: u64 = 40
+        for _ in 1..std.bytes.load_u32_le(plain, 36) { at += 16 + std.bytes.load_u32_le(plain, at + 12).to_u64() }
+        id = std.bytes.load_u64_le(plain, at).to_i64()
+    }
+    s.requests += 1
+    let turn = s.turns.pop_front() ?? .Silence
+    let out = std.bytes.Bytes.new()
+    match turn {
+        .Answer(body) => {
+            out.push_u32_le(RPC_RESULT)
+            out.push_u64_le(id.to_u64())
+            out.push_bytes(body)
+        }
+        .Refuse { code, name } => {
+            out.push_u32_le(RPC_RESULT)
+            out.push_u64_le(id.to_u64())
+            hemogram.tl.types.RpcError { error_code: code, error_message: name.clone() }.write(mut out)
+        }
+        .BadSalt => hemogram.tl.types.BadServerSalt { bad_msg_id: id, bad_msg_seqno: 1, error_code: 48, new_server_salt: SALT }.write(mut out)
+        .HangUp | .Silence => return
+    }
+    say(mut s, session, out)
+}
+
+priv layer Scripted: Server {
+    let state: std.sync.Shared<std.sync.Mutex<Script>> = std.sync.Shared.new_mutex<Script>(empty_script())
+    fn plan(turn: Turn) { state.with_mutex { mut s => s.turns.push_back(turn.clone()) } }
+    fn dial() {
+        state.with_mutex { mut s =>
+            s.dials += 1
+            s.hung_up = false
+            s.inbox.clear()
+        }
+    }
+    fn hang_up() { state.with_mutex { mut s => s.closes += 1 } }
+    fn hear(framed: [u8]) { state.with_mutex { mut s => play(mut s, framed) } }
+    fn take() -> Vec<u8> { state.with_mutex { mut s => std.mem.take(mut s.inbox).into_vec() } }
+    fn ready() -> bool { state.with_mutex { mut s => s.hung_up || !s.inbox.is_empty() } }
+    fn pass(ns: u64) { state.with_mutex { mut s => s.now_ns += ns } }
+    fn time() -> u64 { state.with_mutex { mut s => s.now_ns } }
+    fn counts() -> (u64, u64, u64) { state.with_mutex { mut s => (s.dials, s.closes, s.requests) } }
+}
+
+priv layer FakeNet: std.sys.Net needs { std.sys.Net, Server } {
+    fn connect(_addr: std.sys.SocketAddr, _timeout: Option<std.os.Timespec>) -> std.os.Fd fails { std.sys.IoError } {
+        Server.dial()
+        std.os.from_raw(1000)
+    }
+    fn send(_fd: std.os.Fd, bytes: [u8]) fails { std.sys.IoError } { Server.hear(bytes) }
+    fn recv_upto(_fd: std.os.Fd, mut into: std.bytes.Bytes, _max: u64) -> u64 fails { std.sys.IoError } {
+        let got = Server.take()
+        into.push_bytes(got)
+        got.len()
+    }
+    fn close(move fd: std.os.Fd) fails { std.sys.IoError } {
+        let _ = std.os.into_raw(move fd)
+        Server.hang_up()
+    }
+    ..
+}
+
+priv layer FakePoll: std.sys.Poll needs { Server } {
+    fn open() -> std.sys.Poller fails { std.sys.IoError } { std.sys.test_poller() }
+    fn register(mut _p: std.sys.Poller, _fd: i32, _token: std.sys.Token, _interest: std.sys.Interest) fails { std.sys.IoError } {}
+    fn modify(mut _p: std.sys.Poller, _fd: i32, _token: std.sys.Token, _interest: std.sys.Interest) fails { std.sys.IoError } {}
+    fn deregister(mut _p: std.sys.Poller, _fd: i32) fails { std.sys.IoError } {}
+    fn wait(mut _p: std.sys.Poller, mut _out: Vec<std.sys.PollEvent>, timeout_ns: Option<u64>) -> u64 fails { std.sys.IoError } {
+        if Server.ready() { return 1 }
+        Server.pass(timeout_ns ?? 0)
+        0
+    }
+    fn close(mut _p: std.sys.Poller) fails { std.sys.IoError } {}
+}
+
+priv layer FakeClock: std.sys.Clock needs { Server } {
+    fn now() -> u64 { Server.time() }
+    fn wall() -> std.time.Timestamp { std.time.Timestamp { ns: 1_700_000_000_000_000_000 } }
+    fn zone_offset(_t: std.time.Timestamp) -> i64 fails { std.sys.IoError } { 0 }
+    fn sleep(d: std.time.Duration) { Server.pass(d.ns.to_u64()) }
+}
+
+priv bundle Fake = { Scripted, std.sys.Net.Live, FakeNet, FakePoll, FakeClock, std.sys.Random.Fixed }
+
+/// A client that already has a key, so nothing is sent until the first call.
+priv fn connected() -> Client needs { Network } fails { Error } {
+    Client.connect(Config {}, .Some(Login { dc: 2, test_servers: false, key: auth_key(), salt: SALT, time_offset: 0 }))?
+}
+
+priv fn seconds_passed() -> u64 needs { Server } { (Server.time() - START_NS) / NS }
+
+test "a call returns the answer, and closing hangs up once" {
+    provide { Fake } {
+        for t in [Turn.Answer([1u8, 2, 3, 4])] { Server.plan(t) }
+        let c = connected()?
+        let answer = try c.call([9u8, 9, 9, 9])
+        c.close()
+        assert answer is .Ok(a) && same(a, [1u8, 2, 3, 4])
+        assert Server.counts() == (1, 1, 1)
+    }
+}
+
+test "a corrected salt makes the client ask again" {
+    provide { Fake } {
+        for t in [Turn.BadSalt, .Answer([1u8, 2, 3, 4])] { Server.plan(t) }
+        let c = connected()?
+        let answer = try c.call([9u8, 9, 9, 9])
+        c.close()
+        assert answer is .Ok(a) && same(a, [1u8, 2, 3, 4])
+        assert Server.counts() == (1, 1, 2)
+    }
+}
+
+test "a server that rejects everything is given up on" {
+    provide { Fake } {
+        for t in [Turn.BadSalt for _ in 0..20] { Server.plan(t) }
+        let c = connected()?
+        let answer = try c.call([9u8, 9, 9, 9])
+        c.close()
+        assert answer is .Err(.Protocol { what: _ })
+        let (_, _, requests) = Server.counts()
+        assert requests == MAX_RESENDS + 1
+    }
+}
+
+test "a short flood wait is waited out" {
+    provide { Fake } {
+        for t in [Turn.Refuse { code: 420, name: "FLOOD_WAIT_7" }, .Answer([1u8, 2, 3, 4])] { Server.plan(t) }
+        let c = connected()?
+        let answer = try c.call([9u8, 9, 9, 9])
+        c.close()
+        assert answer is .Ok(_)
+        assert seconds_passed() == 7
+        assert Server.counts() == (1, 1, 2)
+    }
+}
+
+test "a long flood wait is the caller's problem" {
+    provide { Fake } {
+        for t in [Turn.Refuse { code: 420, name: "FLOOD_WAIT_11" }] { Server.plan(t) }
+        let c = connected()?
+        let answer = try c.call([9u8, 9, 9, 9])
+        c.close()
+        assert answer is .Err(e) && e.rpc_value("FLOOD_WAIT_") is .Some(11)
+        assert seconds_passed() == 0
+        assert Server.counts() == (1, 1, 1)
+    }
+}
+
+test "a dropped call fails without repeating, and the next one reconnects" {
+    provide { Fake } {
+        for t in [Turn.HangUp, .Answer([1u8, 2, 3, 4])] { Server.plan(t) }
+        let c = connected()?
+        let first = try c.call([9u8, 9, 9, 9])
+        let (dials, _, requests) = Server.counts()
+        let second = try c.call([9u8, 9, 9, 9])
+        c.close()
+        assert first is .Err(.Closed { code: 0 })
+        assert dials == 1 && requests == 1
+        assert second is .Ok(_)
+        assert Server.counts() == (2, 2, 2)
+    }
+}
+
+test "a silent server times the call out" {
+    provide { Fake } {
+        for t in [Turn.Silence] { Server.plan(t) }
+        let c = connected()?
+        let answer = try c.call([9u8, 9, 9, 9])
+        c.close()
+        assert answer is .Err(.Io { kind: .TimedOut })
+        assert seconds_passed() == Config {}.timeout_s
+    }
+}
+
+test "failing to agree on a key closes the connection" {
+    provide { Fake } {
+        for t in [Turn.HangUp] { Server.plan(t) }
+        let refused = try {
+            let c = Client.connect(Config {}, .None)?
+            c.close()
+            false
+        } catch { e => e.is_temporary() }
+        assert refused
+        assert Server.counts() == (1, 1, 1)
+    }
+}
