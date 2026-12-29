@@ -2,7 +2,7 @@
 
 An experimental Telegram client library (MTProto 2.0, API layer 237) written in
 [Blood](https://blood-lang.org), modelled on [grammers](https://codeberg.org/Lonami/grammers).
-Built with Blood 0.0.19. It has no dependencies beyond Blood's standard library.
+Built with Blood 0.0.26. It has no dependencies beyond Blood's standard library.
 
 **Do not trust it with an account you care about.** The cryptography is unaudited, and the AES
 implementation uses lookup tables, so it is not constant-time.
@@ -80,8 +80,8 @@ an account.
 
 ## Binary size
 
-Build with `--opt z` for the smallest binary: the echo bot is about 830 KB, against 1 MB by default.
-The cost is slower encryption, roughly 190 MB/s instead of 280. `--lto full` does not help.
+Build with `--opt z` for the smallest binary: the echo bot is about 760 KB, against 1.1 MB by default.
+The cost is slower encryption, roughly 190 MB/s instead of 300. `--lto full` does not help.
 
 Decoders are linked only if used, so calling `hemogram.tl.enums.Update.from_raw` or `MessageMedia.from_raw`
 adds the code for everything those can contain.
