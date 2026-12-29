@@ -4,7 +4,7 @@ namespace tlgen
 
 /// Types whose fields are stored as `hemogram.tl.Raw`; see `hemogram.tl.Raw` for why. This set leaves no cycles and
 /// keeps every type within `MAX_DEPTH`; `depth_problem` checks that after each schema update.
-const LAZY: [str; 9] = ["InputMedia", "JSONValue", "MessageAction", "MessageMedia", "PageBlock", "StarGift", "StoryItem", "Update", "WebPage"]
+const LAZY: [str; 10] = ["InputMedia", "JSONValue", "MessageAction", "MessageMedia", "PageBlock", "StarGift", "StoryItem", "Update", "VideoMessageDisplayMetadata", "WebPage"]
 const MAX_DEPTH: u64 = 11
 
 /// The element type of `Vector<T>`.

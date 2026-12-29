@@ -1003,7 +1003,7 @@ pub fn hemogram.tl.enums.Message.read(mut r: hemogram.tl.Reader) -> hemogram.tl.
     let at = r.pos()
     match r.u32()? {
         0x90A6CA84 => .Empty(hemogram.tl.types.MessageEmpty.read(mut r)?)
-        0x7600B9D3 => .Message(hemogram.tl.types.Message.read(mut r)?)
+        0xF901A47E => .Message(hemogram.tl.types.Message.read(mut r)?)
         0x7A800E0A => .Service(hemogram.tl.types.MessageService.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
@@ -2107,6 +2107,8 @@ pub enum hemogram.tl.enums.Update {
     ReadFeed(hemogram.tl.types.UpdateReadFeed)
     SimBindState(hemogram.tl.types.UpdateSimBindState)
     ForYouSettings(hemogram.tl.types.UpdateForYouSettings)
+    DeleteMessagesUpTo(hemogram.tl.types.UpdateDeleteMessagesUpTo)
+    AgentSettings(hemogram.tl.types.UpdateAgentSettings)
 }
 pub fn hemogram.tl.enums.Update.write(x: hemogram.tl.enums.Update, mut out: std.bytes.Bytes) {
     match x {
@@ -2292,6 +2294,8 @@ pub fn hemogram.tl.enums.Update.write(x: hemogram.tl.enums.Update, mut out: std.
         .ReadFeed(v) => v.write(mut out)
         .SimBindState(v) => v.write(mut out)
         .ForYouSettings(v) => v.write(mut out)
+        .DeleteMessagesUpTo(v) => v.write(mut out)
+        .AgentSettings(v) => v.write(mut out)
     }
 }
 pub fn hemogram.tl.enums.Update.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Update from {} fails { hemogram.tl.Bad } {
@@ -2321,7 +2325,7 @@ pub fn hemogram.tl.enums.Update.read(mut r: hemogram.tl.Reader) -> hemogram.tl.e
         0x2F2F21BF => .ReadHistoryOutbox(hemogram.tl.types.UpdateReadHistoryOutbox.read(mut r)?)
         0x7F891213 => .WebPage(hemogram.tl.types.UpdateWebPage.read(mut r)?)
         0xF8227181 => .ReadMessagesContents(hemogram.tl.types.UpdateReadMessagesContents.read(mut r)?)
-        0x0F4E4E5A => .ChannelTooLong(hemogram.tl.types.UpdateChannelTooLong.read(mut r)?)
+        0x54DEC275 => .ChannelTooLong(hemogram.tl.types.UpdateChannelTooLong.read(mut r)?)
         0x635B4C09 => .Channel(hemogram.tl.types.UpdateChannel.read(mut r)?)
         0x62BA04D9 => .NewChannelMessage(hemogram.tl.types.UpdateNewChannelMessage.read(mut r)?)
         0x922E6E10 => .ReadChannelInbox(hemogram.tl.types.UpdateReadChannelInbox.read(mut r)?)
@@ -2397,7 +2401,7 @@ pub fn hemogram.tl.enums.Update.read(mut r: hemogram.tl.Reader) -> hemogram.tl.e
         0x1592B79D => .WebViewResultSent(hemogram.tl.types.UpdateWebViewResultSent.read(mut r)?)
         0x14B85813 => .BotMenuButton(hemogram.tl.types.UpdateBotMenuButton.read(mut r)?)
         0x74D8BE99 => .SavedRingtones
-        0x0084CD5A => .TranscribedAudio(hemogram.tl.types.UpdateTranscribedAudio.read(mut r)?)
+        0xEFBAE50E => .TranscribedAudio(hemogram.tl.types.UpdateTranscribedAudio.read(mut r)?)
         0xFB4C496C => .ReadFeaturedEmojiStickers
         0x28373599 => .UserEmojiStatus(hemogram.tl.types.UpdateUserEmojiStatus.read(mut r)?)
         0x30F443DB => .RecentEmojiStatuses
@@ -2472,13 +2476,15 @@ pub fn hemogram.tl.enums.Update.read(mut r: hemogram.tl.Reader) -> hemogram.tl.e
         0xA5F07E08 => .InlineBotWidgetQuery(hemogram.tl.types.UpdateInlineBotWidgetQuery.read(mut r)?)
         0xFA89BEF7 => .BotWidgetCopyQuery(hemogram.tl.types.UpdateBotWidgetCopyQuery.read(mut r)?)
         0xBBB078DD => .MessageWidgetData(hemogram.tl.types.UpdateMessageWidgetData.read(mut r)?)
-        0x734C2E7B => .TranscribedAudioFile(hemogram.tl.types.UpdateTranscribedAudioFile.read(mut r)?)
+        0xC989BB31 => .TranscribedAudioFile(hemogram.tl.types.UpdateTranscribedAudioFile.read(mut r)?)
         0xA9E0F526 => .BotProfileWidgetQuery(hemogram.tl.types.UpdateBotProfileWidgetQuery.read(mut r)?)
         0xE8C61AA8 => .BotProfileWidgetData(hemogram.tl.types.UpdateBotProfileWidgetData.read(mut r)?)
         0x8ECBFBED => .BotProfileWidget(hemogram.tl.types.UpdateBotProfileWidget.read(mut r)?)
         0x74585FB1 => .ReadFeed(hemogram.tl.types.UpdateReadFeed.read(mut r)?)
         0xC5ADBAC5 => .SimBindState(hemogram.tl.types.UpdateSimBindState.read(mut r)?)
         0xB61725AE => .ForYouSettings(hemogram.tl.types.UpdateForYouSettings.read(mut r)?)
+        0xA1E909FC => .DeleteMessagesUpTo(hemogram.tl.types.UpdateDeleteMessagesUpTo.read(mut r)?)
+        0xBA97DB77 => .AgentSettings(hemogram.tl.types.UpdateAgentSettings.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -3310,7 +3316,7 @@ pub fn hemogram.tl.enums.DocumentAttribute.read(mut r: hemogram.tl.Reader) -> he
         0x6C37C15C => .ImageSize(hemogram.tl.types.DocumentAttributeImageSize.read(mut r)?)
         0x11B58939 => .Animated
         0x6319D612 => .Sticker(hemogram.tl.types.DocumentAttributeSticker.read(mut r)?)
-        0x43C57C48 => .Video(hemogram.tl.types.DocumentAttributeVideo.read(mut r)?)
+        0x34B22519 => .Video(hemogram.tl.types.DocumentAttributeVideo.read(mut r)?)
         0x9852F9C6 => .Audio(hemogram.tl.types.DocumentAttributeAudio.read(mut r)?)
         0x15590068 => .Filename(hemogram.tl.types.DocumentAttributeFilename.read(mut r)?)
         0x9801D2F7 => .HasStickers
@@ -4146,7 +4152,7 @@ pub fn hemogram.tl.enums.InputBotInlineResult.read(mut r: hemogram.tl.Reader) ->
     match r.u32()? {
         0x88BF9319 => .InputBotInlineResult(hemogram.tl.types.InputBotInlineResult.read(mut r)?)
         0xA8D864A7 => .Photo(hemogram.tl.types.InputBotInlineResultPhoto.read(mut r)?)
-        0xFFF8FDC4 => .Document(hemogram.tl.types.InputBotInlineResultDocument.read(mut r)?)
+        0x61FE255A => .Document(hemogram.tl.types.InputBotInlineResultDocument.read(mut r)?)
         0x4FA417F2 => .Game(hemogram.tl.types.InputBotInlineResultGame.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
@@ -4206,7 +4212,7 @@ pub fn hemogram.tl.enums.BotInlineResult.read(mut r: hemogram.tl.Reader) -> hemo
     let at = r.pos()
     match r.u32()? {
         0x11965F3A => .BotInlineResult(hemogram.tl.types.BotInlineResult.read(mut r)?)
-        0x17DB940B => .BotInlineMediaResult(hemogram.tl.types.BotInlineMediaResult.read(mut r)?)
+        0x92C86CF3 => .BotInlineMediaResult(hemogram.tl.types.BotInlineMediaResult.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -6911,7 +6917,7 @@ pub fn hemogram.tl.enums.CodeSettings.write(x: hemogram.tl.enums.CodeSettings, m
 pub fn hemogram.tl.enums.CodeSettings.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.CodeSettings from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0xAD253D78 => .CodeSettings(hemogram.tl.types.CodeSettings.read(mut r)?)
+        0xF1313709 => .CodeSettings(hemogram.tl.types.CodeSettings.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -8935,7 +8941,7 @@ pub fn hemogram.tl.enums.messages.TranscribedAudio.write(x: hemogram.tl.enums.me
 pub fn hemogram.tl.enums.messages.TranscribedAudio.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.messages.TranscribedAudio from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0xCFB9D957 => .TranscribedAudio(hemogram.tl.types.messages.TranscribedAudio.read(mut r)?)
+        0x1F38DA69 => .TranscribedAudio(hemogram.tl.types.messages.TranscribedAudio.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -10959,7 +10965,7 @@ pub fn hemogram.tl.enums.fragment.CollectibleInfo.write(x: hemogram.tl.enums.fra
 pub fn hemogram.tl.enums.fragment.CollectibleInfo.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.fragment.CollectibleInfo from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0x6EBDFF91 => .CollectibleInfo(hemogram.tl.types.fragment.CollectibleInfo.read(mut r)?)
+        0x6269AF9F => .CollectibleInfo(hemogram.tl.types.fragment.CollectibleInfo.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -11648,7 +11654,7 @@ pub fn hemogram.tl.enums.StarGift.read(mut r: hemogram.tl.Reader) -> hemogram.tl
     let at = r.pos()
     match r.u32()? {
         0x313A9547 => .StarGift(hemogram.tl.types.StarGift.read(mut r)?)
-        0x87214192 => .Unique(hemogram.tl.types.StarGiftUnique.read(mut r)?)
+        0xC6F3AFB3 => .Unique(hemogram.tl.types.StarGiftUnique.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -12252,7 +12258,7 @@ pub fn hemogram.tl.enums.payments.ResaleStarGifts.write(x: hemogram.tl.enums.pay
 pub fn hemogram.tl.enums.payments.ResaleStarGifts.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.payments.ResaleStarGifts from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0x947A12DF => .ResaleStarGifts(hemogram.tl.types.payments.ResaleStarGifts.read(mut r)?)
+        0x4F4956E5 => .ResaleStarGifts(hemogram.tl.types.payments.ResaleStarGifts.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -13438,7 +13444,7 @@ pub fn hemogram.tl.enums.EphemeralMessage.write(x: hemogram.tl.enums.EphemeralMe
 pub fn hemogram.tl.enums.EphemeralMessage.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.EphemeralMessage from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0xDD27BEE9 => .EphemeralMessage(hemogram.tl.types.EphemeralMessage.read(mut r)?)
+        0xFB9B5858 => .EphemeralMessage(hemogram.tl.types.EphemeralMessage.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -14365,7 +14371,7 @@ pub fn hemogram.tl.enums.wallet.Card.write(x: hemogram.tl.enums.wallet.Card, mut
 pub fn hemogram.tl.enums.wallet.Card.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.wallet.Card from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0x8ED043B1 => .Card(hemogram.tl.types.wallet.Card.read(mut r)?)
+        0x20876CE1 => .Card(hemogram.tl.types.wallet.Card.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -14752,7 +14758,6 @@ pub fn hemogram.tl.enums.VoipModel.read(mut r: hemogram.tl.Reader) -> hemogram.t
     }
 }
 /// `wallet.StakingInfo`
-@derive(Copy)
 pub enum hemogram.tl.enums.wallet.StakingInfo {
     WalletStakingInfo(hemogram.tl.types.WalletStakingInfo)
 }
@@ -14764,7 +14769,7 @@ pub fn hemogram.tl.enums.wallet.StakingInfo.write(x: hemogram.tl.enums.wallet.St
 pub fn hemogram.tl.enums.wallet.StakingInfo.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.wallet.StakingInfo from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0x77F36BF3 => .WalletStakingInfo(hemogram.tl.types.WalletStakingInfo.read(mut r)?)
+        0xD90A0D4A => .WalletStakingInfo(hemogram.tl.types.WalletStakingInfo.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -14868,23 +14873,7 @@ pub fn hemogram.tl.enums.account.SimBindState.write(x: hemogram.tl.enums.account
 pub fn hemogram.tl.enums.account.SimBindState.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.account.SimBindState from {} fails { hemogram.tl.Bad } {
     let at = r.pos()
     match r.u32()? {
-        0x0EA80490 => .SimBindState(hemogram.tl.types.account.SimBindState.read(mut r)?)
-        id => fail hemogram.tl.Bad { at, id }
-    }
-}
-/// `account.SimBindChallenge`
-pub enum hemogram.tl.enums.account.SimBindChallenge {
-    SimBindChallenge(hemogram.tl.types.account.SimBindChallenge)
-}
-pub fn hemogram.tl.enums.account.SimBindChallenge.write(x: hemogram.tl.enums.account.SimBindChallenge, mut out: std.bytes.Bytes) {
-    match x {
-        .SimBindChallenge(v) => v.write(mut out)
-    }
-}
-pub fn hemogram.tl.enums.account.SimBindChallenge.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.account.SimBindChallenge from {} fails { hemogram.tl.Bad } {
-    let at = r.pos()
-    match r.u32()? {
-        0x7A0A14F5 => .SimBindChallenge(hemogram.tl.types.account.SimBindChallenge.read(mut r)?)
+        0x061636C5 => .SimBindState(hemogram.tl.types.account.SimBindState.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }
@@ -14969,6 +14958,427 @@ pub fn hemogram.tl.enums.feed.HiddenChannels.read(mut r: hemogram.tl.Reader) -> 
     let at = r.pos()
     match r.u32()? {
         0x0A5C48FA => .HiddenChannels(hemogram.tl.types.feed.HiddenChannels.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `Rect`
+@derive(Copy)
+pub enum hemogram.tl.enums.Rect {
+    Rect(hemogram.tl.types.Rect)
+}
+pub fn hemogram.tl.enums.Rect.write(x: hemogram.tl.enums.Rect, mut out: std.bytes.Bytes) {
+    match x {
+        .Rect(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.Rect.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Rect from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x2DC04837 => .Rect(hemogram.tl.types.Rect.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `VideoMessageMappedTrack`
+@derive(Copy)
+pub enum hemogram.tl.enums.VideoMessageMappedTrack {
+    VideoMessageMappedTrack(hemogram.tl.types.VideoMessageMappedTrack)
+}
+pub fn hemogram.tl.enums.VideoMessageMappedTrack.write(x: hemogram.tl.enums.VideoMessageMappedTrack, mut out: std.bytes.Bytes) {
+    match x {
+        .VideoMessageMappedTrack(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.VideoMessageMappedTrack.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.VideoMessageMappedTrack from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xC5F46C2A => .VideoMessageMappedTrack(hemogram.tl.types.VideoMessageMappedTrack.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `VideoMessageShape`
+@derive(Copy)
+pub enum hemogram.tl.enums.VideoMessageShape {
+    Circle
+    Heart
+    Hexagon
+    Squircle
+}
+pub fn hemogram.tl.enums.VideoMessageShape.write(x: hemogram.tl.enums.VideoMessageShape, mut out: std.bytes.Bytes) {
+    match x {
+        .Circle => out.push_u32_le(0xEB155C78)
+        .Heart => out.push_u32_le(0xDB716A17)
+        .Hexagon => out.push_u32_le(0x3F7EAC83)
+        .Squircle => out.push_u32_le(0xE7D6141A)
+    }
+}
+pub fn hemogram.tl.enums.VideoMessageShape.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.VideoMessageShape from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xEB155C78 => .Circle
+        0xDB716A17 => .Heart
+        0x3F7EAC83 => .Hexagon
+        0xE7D6141A => .Squircle
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `VideoMessageTrackEventData`
+@derive(Copy)
+pub enum hemogram.tl.enums.VideoMessageTrackEventData {
+    TrackMap(hemogram.tl.types.VideoMessageTrackEventDataTrackMap)
+    Layout(hemogram.tl.types.VideoMessageTrackEventDataLayout)
+    Shape(hemogram.tl.types.VideoMessageTrackEventDataShape)
+    PipMove(hemogram.tl.types.VideoMessageTrackEventDataPipMove)
+    PipCorner(hemogram.tl.types.VideoMessageTrackEventDataPipCorner)
+}
+pub fn hemogram.tl.enums.VideoMessageTrackEventData.write(x: hemogram.tl.enums.VideoMessageTrackEventData, mut out: std.bytes.Bytes) {
+    match x {
+        .TrackMap(v) => v.write(mut out)
+        .Layout(v) => v.write(mut out)
+        .Shape(v) => v.write(mut out)
+        .PipMove(v) => v.write(mut out)
+        .PipCorner(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.VideoMessageTrackEventData.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.VideoMessageTrackEventData from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xECA706E7 => .TrackMap(hemogram.tl.types.VideoMessageTrackEventDataTrackMap.read(mut r)?)
+        0x5617AD8A => .Layout(hemogram.tl.types.VideoMessageTrackEventDataLayout.read(mut r)?)
+        0x1792BF72 => .Shape(hemogram.tl.types.VideoMessageTrackEventDataShape.read(mut r)?)
+        0xD0F23E7C => .PipMove(hemogram.tl.types.VideoMessageTrackEventDataPipMove.read(mut r)?)
+        0x2423AEB9 => .PipCorner(hemogram.tl.types.VideoMessageTrackEventDataPipCorner.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `VideoMessageTrackEvent`
+pub enum hemogram.tl.enums.VideoMessageTrackEvent {
+    VideoMessageTrackEvent(hemogram.tl.types.VideoMessageTrackEvent)
+}
+pub fn hemogram.tl.enums.VideoMessageTrackEvent.write(x: hemogram.tl.enums.VideoMessageTrackEvent, mut out: std.bytes.Bytes) {
+    match x {
+        .VideoMessageTrackEvent(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.VideoMessageTrackEvent.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.VideoMessageTrackEvent from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xBF7291FB => .VideoMessageTrackEvent(hemogram.tl.types.VideoMessageTrackEvent.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `VideoMessageDisplayMetadata`
+pub enum hemogram.tl.enums.VideoMessageDisplayMetadata {
+    VideoMessageDisplayMetadata(hemogram.tl.types.VideoMessageDisplayMetadata)
+}
+pub fn hemogram.tl.enums.VideoMessageDisplayMetadata.write(x: hemogram.tl.enums.VideoMessageDisplayMetadata, mut out: std.bytes.Bytes) {
+    match x {
+        .VideoMessageDisplayMetadata(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.VideoMessageDisplayMetadata.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.VideoMessageDisplayMetadata from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xD42E08EB => .VideoMessageDisplayMetadata(hemogram.tl.types.VideoMessageDisplayMetadata.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+pub fn hemogram.tl.enums.VideoMessageDisplayMetadata.read_raw(mut r: hemogram.tl.Reader) -> hemogram.tl.Raw from {} fails { hemogram.tl.Bad } {
+    let start = r.pos()
+    hemogram.tl.skip(mut r)?
+    r.raw_since(start)
+}
+pub fn hemogram.tl.enums.VideoMessageDisplayMetadata.from_raw(raw: hemogram.tl.Raw) -> hemogram.tl.enums.VideoMessageDisplayMetadata from {} fails { hemogram.tl.Bad } {
+    let r = hemogram.tl.Reader.new(raw.data)
+    hemogram.tl.enums.VideoMessageDisplayMetadata.read(mut r)?
+}
+pub fn hemogram.tl.enums.VideoMessageDisplayMetadata.to_raw(x: hemogram.tl.enums.VideoMessageDisplayMetadata) -> hemogram.tl.Raw from {} {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    hemogram.tl.Raw { data: out.into_vec() }
+}
+/// `TranscriptionTimestamp`
+@derive(Copy)
+pub enum hemogram.tl.enums.TranscriptionTimestamp {
+    TranscriptionTimestamp(hemogram.tl.types.TranscriptionTimestamp)
+}
+pub fn hemogram.tl.enums.TranscriptionTimestamp.write(x: hemogram.tl.enums.TranscriptionTimestamp, mut out: std.bytes.Bytes) {
+    match x {
+        .TranscriptionTimestamp(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.TranscriptionTimestamp.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.TranscriptionTimestamp from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x0C1032F2 => .TranscriptionTimestamp(hemogram.tl.types.TranscriptionTimestamp.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `agent.Model`
+pub enum hemogram.tl.enums.agent.Model {
+    AgentModel(hemogram.tl.types.AgentModel)
+}
+pub fn hemogram.tl.enums.agent.Model.write(x: hemogram.tl.enums.agent.Model, mut out: std.bytes.Bytes) {
+    match x {
+        .AgentModel(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.agent.Model.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Model from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xD5D43C2A => .AgentModel(hemogram.tl.types.AgentModel.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `agent.Models`
+pub enum hemogram.tl.enums.agent.Models {
+    Models(hemogram.tl.types.agent.Models)
+}
+pub fn hemogram.tl.enums.agent.Models.write(x: hemogram.tl.enums.agent.Models, mut out: std.bytes.Bytes) {
+    match x {
+        .Models(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.agent.Models.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Models from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x32D50B38 => .Models(hemogram.tl.types.agent.Models.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `agent.Provider`
+pub enum hemogram.tl.enums.agent.Provider {
+    AgentProvider(hemogram.tl.types.AgentProvider)
+}
+pub fn hemogram.tl.enums.agent.Provider.write(x: hemogram.tl.enums.agent.Provider, mut out: std.bytes.Bytes) {
+    match x {
+        .AgentProvider(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.agent.Provider.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Provider from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x47327C87 => .AgentProvider(hemogram.tl.types.AgentProvider.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `agent.Providers`
+pub enum hemogram.tl.enums.agent.Providers {
+    NotModified
+    Providers(hemogram.tl.types.agent.Providers)
+}
+pub fn hemogram.tl.enums.agent.Providers.write(x: hemogram.tl.enums.agent.Providers, mut out: std.bytes.Bytes) {
+    match x {
+        .NotModified => out.push_u32_le(0x43F756AD)
+        .Providers(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.agent.Providers.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Providers from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x43F756AD => .NotModified
+        0x872297F2 => .Providers(hemogram.tl.types.agent.Providers.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `agent.ProviderKey`
+pub enum hemogram.tl.enums.agent.ProviderKey {
+    ProviderKey(hemogram.tl.types.agent.ProviderKey)
+}
+pub fn hemogram.tl.enums.agent.ProviderKey.write(x: hemogram.tl.enums.agent.ProviderKey, mut out: std.bytes.Bytes) {
+    match x {
+        .ProviderKey(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.agent.ProviderKey.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.ProviderKey from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x784D7E10 => .ProviderKey(hemogram.tl.types.agent.ProviderKey.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `agent.Settings`
+pub enum hemogram.tl.enums.agent.Settings {
+    Settings(hemogram.tl.types.agent.Settings)
+}
+pub fn hemogram.tl.enums.agent.Settings.write(x: hemogram.tl.enums.agent.Settings, mut out: std.bytes.Bytes) {
+    match x {
+        .Settings(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.agent.Settings.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Settings from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x41FF3DD7 => .Settings(hemogram.tl.types.agent.Settings.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `fragment.AssignUsernameResult`
+pub enum hemogram.tl.enums.fragment.AssignUsernameResult {
+    Assigned
+    Wallet(hemogram.tl.types.fragment.AssignUsernameResultWallet)
+}
+pub fn hemogram.tl.enums.fragment.AssignUsernameResult.write(x: hemogram.tl.enums.fragment.AssignUsernameResult, mut out: std.bytes.Bytes) {
+    match x {
+        .Assigned => out.push_u32_le(0x5097FA34)
+        .Wallet(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.fragment.AssignUsernameResult.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.fragment.AssignUsernameResult from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x5097FA34 => .Assigned
+        0xF70DE2B1 => .Wallet(hemogram.tl.types.fragment.AssignUsernameResultWallet.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `payments.UnlistedStarGifts`
+pub enum hemogram.tl.enums.payments.UnlistedStarGifts {
+    UnlistedStarGifts(hemogram.tl.types.payments.UnlistedStarGifts)
+}
+pub fn hemogram.tl.enums.payments.UnlistedStarGifts.write(x: hemogram.tl.enums.payments.UnlistedStarGifts, mut out: std.bytes.Bytes) {
+    match x {
+        .UnlistedStarGifts(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.payments.UnlistedStarGifts.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.payments.UnlistedStarGifts from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xFF089CAA => .UnlistedStarGifts(hemogram.tl.types.payments.UnlistedStarGifts.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `SimMatchStatus`
+@derive(Copy)
+pub enum hemogram.tl.enums.SimMatchStatus {
+    Matched
+    NoNumberOnSim
+    NoPermission
+    NumberMismatch
+    SimMissing
+    Unsupported
+}
+pub fn hemogram.tl.enums.SimMatchStatus.write(x: hemogram.tl.enums.SimMatchStatus, mut out: std.bytes.Bytes) {
+    match x {
+        .Matched => out.push_u32_le(0x52A9FE38)
+        .NoNumberOnSim => out.push_u32_le(0x02F20488)
+        .NoPermission => out.push_u32_le(0x0BDCA781)
+        .NumberMismatch => out.push_u32_le(0x6441A024)
+        .SimMissing => out.push_u32_le(0x82B28DB6)
+        .Unsupported => out.push_u32_le(0x371BAA0C)
+    }
+}
+pub fn hemogram.tl.enums.SimMatchStatus.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.SimMatchStatus from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x52A9FE38 => .Matched
+        0x02F20488 => .NoNumberOnSim
+        0x0BDCA781 => .NoPermission
+        0x6441A024 => .NumberMismatch
+        0x82B28DB6 => .SimMissing
+        0x371BAA0C => .Unsupported
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `InputSimSlot`
+pub enum hemogram.tl.enums.InputSimSlot {
+    InputSimSlot(hemogram.tl.types.InputSimSlot)
+}
+pub fn hemogram.tl.enums.InputSimSlot.write(x: hemogram.tl.enums.InputSimSlot, mut out: std.bytes.Bytes) {
+    match x {
+        .InputSimSlot(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.InputSimSlot.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.InputSimSlot from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x7AF0F2FF => .InputSimSlot(hemogram.tl.types.InputSimSlot.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `InputSimEnvironment`
+pub enum hemogram.tl.enums.InputSimEnvironment {
+    InputSimEnvironment(hemogram.tl.types.InputSimEnvironment)
+}
+pub fn hemogram.tl.enums.InputSimEnvironment.write(x: hemogram.tl.enums.InputSimEnvironment, mut out: std.bytes.Bytes) {
+    match x {
+        .InputSimEnvironment(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.InputSimEnvironment.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.InputSimEnvironment from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x6B3C7F34 => .InputSimEnvironment(hemogram.tl.types.InputSimEnvironment.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `InputSimStatus`
+pub enum hemogram.tl.enums.InputSimStatus {
+    InputSimStatus(hemogram.tl.types.InputSimStatus)
+}
+pub fn hemogram.tl.enums.InputSimStatus.write(x: hemogram.tl.enums.InputSimStatus, mut out: std.bytes.Bytes) {
+    match x {
+        .InputSimStatus(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.InputSimStatus.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.InputSimStatus from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xBECC02D8 => .InputSimStatus(hemogram.tl.types.InputSimStatus.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `SimBindPrompt`
+@derive(Copy)
+pub enum hemogram.tl.enums.SimBindPrompt {
+    Permission
+    Warning
+    Bind
+}
+pub fn hemogram.tl.enums.SimBindPrompt.write(x: hemogram.tl.enums.SimBindPrompt, mut out: std.bytes.Bytes) {
+    match x {
+        .Permission => out.push_u32_le(0x22E0AFF0)
+        .Warning => out.push_u32_le(0xDD3BB089)
+        .Bind => out.push_u32_le(0x6C329F87)
+    }
+}
+pub fn hemogram.tl.enums.SimBindPrompt.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.SimBindPrompt from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x22E0AFF0 => .Permission
+        0xDD3BB089 => .Warning
+        0x6C329F87 => .Bind
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `account.SimBindChallenge`
+pub enum hemogram.tl.enums.account.SimBindChallenge {
+    SimBindChallenge(hemogram.tl.types.account.SimBindChallenge)
+}
+pub fn hemogram.tl.enums.account.SimBindChallenge.write(x: hemogram.tl.enums.account.SimBindChallenge, mut out: std.bytes.Bytes) {
+    match x {
+        .SimBindChallenge(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.account.SimBindChallenge.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.account.SimBindChallenge from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0x7A0A14F5 => .SimBindChallenge(hemogram.tl.types.account.SimBindChallenge.read(mut r)?)
+        id => fail hemogram.tl.Bad { at, id }
+    }
+}
+/// `account.SimBindNonce`
+pub enum hemogram.tl.enums.account.SimBindNonce {
+    SimBindNonce(hemogram.tl.types.account.SimBindNonce)
+}
+pub fn hemogram.tl.enums.account.SimBindNonce.write(x: hemogram.tl.enums.account.SimBindNonce, mut out: std.bytes.Bytes) {
+    match x {
+        .SimBindNonce(v) => v.write(mut out)
+    }
+}
+pub fn hemogram.tl.enums.account.SimBindNonce.read(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.account.SimBindNonce from {} fails { hemogram.tl.Bad } {
+    let at = r.pos()
+    match r.u32()? {
+        0xE051A698 => .SimBindNonce(hemogram.tl.types.account.SimBindNonce.read(mut r)?)
         id => fail hemogram.tl.Bad { at, id }
     }
 }

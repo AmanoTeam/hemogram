@@ -2,7 +2,7 @@
 namespace hemogram.tl
 
 /// The API layer the schema describes.
-pub const LAYER: i32 = 237
+pub const LAYER: i32 = 239
 /// `req_pq`
 @derive(Copy)
 pub struct hemogram.tl.fns.ReqPq {
@@ -263,6 +263,7 @@ pub fn hemogram.tl.fns.auth.SendCode.send(x: hemogram.tl.fns.auth.SendCode, mut 
 /// `auth.signUp`
 pub struct hemogram.tl.fns.auth.SignUp {
     pub no_joined_notifications: bool = false
+    pub auto_code_entry: bool = false
     pub phone_number: str
     pub phone_code_hash: str
     pub first_name: str
@@ -272,6 +273,7 @@ pub fn hemogram.tl.fns.auth.SignUp.write(x: hemogram.tl.fns.auth.SignUp, mut out
     out.push_u32_le(0xAAC7B717)
     let w_flags: u32 = 0
     if x.no_joined_notifications { w_flags |= 1 << 0 }
+    if x.auto_code_entry { w_flags |= 1 << 1 }
     out.push_u32_le(w_flags)
     hemogram.tl.put_bytes(mut out, x.phone_number)
     hemogram.tl.put_bytes(mut out, x.phone_code_hash)
@@ -289,6 +291,7 @@ pub fn hemogram.tl.fns.auth.SignUp.send(x: hemogram.tl.fns.auth.SignUp, mut c: h
 }
 /// `auth.signIn`
 pub struct hemogram.tl.fns.auth.SignIn {
+    pub auto_code_entry: bool = false
     pub phone_number: str
     pub phone_code_hash: str
     pub phone_code: Option<str> = .None
@@ -297,6 +300,7 @@ pub struct hemogram.tl.fns.auth.SignIn {
 pub fn hemogram.tl.fns.auth.SignIn.write(x: hemogram.tl.fns.auth.SignIn, mut out: std.bytes.Bytes) {
     out.push_u32_le(0x8D52A951)
     let w_flags: u32 = 0
+    if x.auto_code_entry { w_flags |= 1 << 2 }
     if x.phone_code is .Some(_) { w_flags |= 1 << 0 }
     if x.email_verification is .Some(_) { w_flags |= 1 << 1 }
     out.push_u32_le(w_flags)
@@ -3319,6 +3323,23 @@ pub fn hemogram.tl.fns.account.DeleteWebBrowserSettingsExceptions.send(x: hemogr
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.account.DeleteWebBrowserSettingsExceptions.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }
+/// `account.reportSimBindDiagnostics`
+pub struct hemogram.tl.fns.account.ReportSimBindDiagnostics {
+    pub events: Vec<hemogram.tl.enums.InputSimBindDiagnosticEvent>
+}
+pub fn hemogram.tl.fns.account.ReportSimBindDiagnostics.write(x: hemogram.tl.fns.account.ReportSimBindDiagnostics, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x012573E2)
+    hemogram.tl.put_vec_len(mut out, x.events.len()); for e in x.events { e.write(mut out) }
+}
+pub fn hemogram.tl.fns.account.ReportSimBindDiagnostics.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Updates from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Updates.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.account.ReportSimBindDiagnostics.send(x: hemogram.tl.fns.account.ReportSimBindDiagnostics, mut c: hemogram.Client) -> hemogram.tl.enums.Updates from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.account.ReportSimBindDiagnostics.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
 /// `account.requestSimBind`
 pub struct hemogram.tl.fns.account.RequestSimBind {
     pub settings: hemogram.tl.enums.CodeSettings
@@ -3341,15 +3362,18 @@ pub struct hemogram.tl.fns.account.ConfirmSimBind {
     pub phone_code_hash: str
     pub phone_code: str
     pub sim: Option<hemogram.tl.enums.InputSimInfo> = .None
+    pub status: Option<hemogram.tl.enums.InputSimStatus> = .None
 }
 pub fn hemogram.tl.fns.account.ConfirmSimBind.write(x: hemogram.tl.fns.account.ConfirmSimBind, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x6DBB3E3E)
+    out.push_u32_le(0x5A552844)
     let w_flags: u32 = 0
     if x.sim is .Some(_) { w_flags |= 1 << 0 }
+    if x.status is .Some(_) { w_flags |= 1 << 1 }
     out.push_u32_le(w_flags)
     hemogram.tl.put_bytes(mut out, x.phone_code_hash)
     hemogram.tl.put_bytes(mut out, x.phone_code)
     if x.sim is .Some(v) { v.write(mut out) }
+    if x.status is .Some(v) { v.write(mut out) }
 }
 pub fn hemogram.tl.fns.account.ConfirmSimBind.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Updates from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Updates.read(mut r)? }
 /// Calls the method and waits for its answer.
@@ -3409,6 +3433,58 @@ pub fn hemogram.tl.fns.account.GetSimBindState.send(x: hemogram.tl.fns.account.G
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.account.GetSimBindState.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }
+/// `account.reportSimStatus`
+pub struct hemogram.tl.fns.account.ReportSimStatus {
+    pub status: hemogram.tl.enums.InputSimStatus
+}
+pub fn hemogram.tl.fns.account.ReportSimStatus.write(x: hemogram.tl.fns.account.ReportSimStatus, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x22875FFE)
+    x.status.write(mut out)
+}
+pub fn hemogram.tl.fns.account.ReportSimStatus.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Updates from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Updates.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.account.ReportSimStatus.send(x: hemogram.tl.fns.account.ReportSimStatus, mut c: hemogram.Client) -> hemogram.tl.enums.Updates from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.account.ReportSimStatus.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `account.requestSimBindNative`
+@derive(Copy)
+pub struct hemogram.tl.fns.account.RequestSimBindNative {
+}
+pub fn hemogram.tl.fns.account.RequestSimBindNative.write(_x: hemogram.tl.fns.account.RequestSimBindNative, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x508FFC04)
+}
+pub fn hemogram.tl.fns.account.RequestSimBindNative.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.account.SimBindNonce from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.account.SimBindNonce.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.account.RequestSimBindNative.send(x: hemogram.tl.fns.account.RequestSimBindNative, mut c: hemogram.Client) -> hemogram.tl.enums.account.SimBindNonce from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.account.RequestSimBindNative.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `account.confirmSimBindNative`
+pub struct hemogram.tl.fns.account.ConfirmSimBindNative {
+    pub nonce: str
+    pub status: hemogram.tl.enums.InputSimStatus
+}
+pub fn hemogram.tl.fns.account.ConfirmSimBindNative.write(x: hemogram.tl.fns.account.ConfirmSimBindNative, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x7AE5536D)
+    hemogram.tl.put_bytes(mut out, x.nonce)
+    x.status.write(mut out)
+}
+pub fn hemogram.tl.fns.account.ConfirmSimBindNative.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Updates from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Updates.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.account.ConfirmSimBindNative.send(x: hemogram.tl.fns.account.ConfirmSimBindNative, mut c: hemogram.Client) -> hemogram.tl.enums.Updates from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.account.ConfirmSimBindNative.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
 /// `account.reportSimState`
 pub struct hemogram.tl.fns.account.ReportSimState {
     pub sim_present: bool = false
@@ -3432,23 +3508,6 @@ pub fn hemogram.tl.fns.account.ReportSimState.send(x: hemogram.tl.fns.account.Re
     let body = c.call(out)?
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.account.ReportSimState.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
-}
-/// `account.reportSimBindDiagnostics`
-pub struct hemogram.tl.fns.account.ReportSimBindDiagnostics {
-    pub events: Vec<hemogram.tl.enums.InputSimBindDiagnosticEvent>
-}
-pub fn hemogram.tl.fns.account.ReportSimBindDiagnostics.write(x: hemogram.tl.fns.account.ReportSimBindDiagnostics, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x012573E2)
-    hemogram.tl.put_vec_len(mut out, x.events.len()); for e in x.events { e.write(mut out) }
-}
-pub fn hemogram.tl.fns.account.ReportSimBindDiagnostics.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Updates from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Updates.read(mut r)? }
-/// Calls the method and waits for its answer.
-pub fn hemogram.tl.fns.account.ReportSimBindDiagnostics.send(x: hemogram.tl.fns.account.ReportSimBindDiagnostics, mut c: hemogram.Client) -> hemogram.tl.enums.Updates from {} needs { hemogram.Network } fails { hemogram.Error } {
-    let out = std.bytes.Bytes.new()
-    x.write(mut out)
-    let body = c.call(out)?
-    let r = hemogram.tl.Reader.new(body)
-    try { hemogram.tl.fns.account.ReportSimBindDiagnostics.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }
 /// `users.getUsers`
 pub struct hemogram.tl.fns.users.GetUsers {
@@ -3687,13 +3746,16 @@ pub fn hemogram.tl.fns.contacts.DeleteByPhones.send(x: hemogram.tl.fns.contacts.
 /// `contacts.block`
 pub struct hemogram.tl.fns.contacts.Block {
     pub my_stories_from: bool = false
+    pub until_date: Option<i32> = .None
     pub id: hemogram.tl.enums.InputPeer
 }
 pub fn hemogram.tl.fns.contacts.Block.write(x: hemogram.tl.fns.contacts.Block, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x2E2E8734)
+    out.push_u32_le(0x74CF44FE)
     let w_flags: u32 = 0
     if x.my_stories_from { w_flags |= 1 << 0 }
+    if x.until_date is .Some(_) { w_flags |= 1 << 1 }
     out.push_u32_le(w_flags)
+    if x.until_date is .Some(v) { hemogram.tl.put_i32(mut out, v) }
     x.id.write(mut out)
 }
 pub fn hemogram.tl.fns.contacts.Block.read_reply(mut r: hemogram.tl.Reader) -> bool from {} fails { hemogram.tl.Bad } { r.bool()? }
@@ -4516,10 +4578,12 @@ pub struct hemogram.tl.fns.messages.SendMedia {
     pub update_stickersets_order: bool = false
     pub invert_media: bool = false
     pub allow_paid_floodskip: bool = false
+    pub transcribed: bool = false
     pub peer: hemogram.tl.enums.InputPeer
     pub reply_to: Option<hemogram.tl.enums.InputReplyTo> = .None
     pub media: hemogram.tl.enums.InputMedia
     pub message: str
+    pub transcription_timestamps: Option<Vec<hemogram.tl.enums.TranscriptionTimestamp>> = .None
     pub random_id: i64
     pub reply_markup: Option<hemogram.tl.enums.ReplyMarkup> = .None
     pub entities: Option<Vec<hemogram.tl.enums.MessageEntity>> = .None
@@ -4532,7 +4596,7 @@ pub struct hemogram.tl.fns.messages.SendMedia {
     pub suggested_post: Option<hemogram.tl.enums.SuggestedPost> = .None
 }
 pub fn hemogram.tl.fns.messages.SendMedia.write(x: hemogram.tl.fns.messages.SendMedia, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x0330E77F)
+    out.push_u32_le(0x57AF76CA)
     let w_flags: u32 = 0
     if x.silent { w_flags |= 1 << 5 }
     if x.background { w_flags |= 1 << 6 }
@@ -4541,7 +4605,9 @@ pub fn hemogram.tl.fns.messages.SendMedia.write(x: hemogram.tl.fns.messages.Send
     if x.update_stickersets_order { w_flags |= 1 << 15 }
     if x.invert_media { w_flags |= 1 << 16 }
     if x.allow_paid_floodskip { w_flags |= 1 << 19 }
+    if x.transcribed { w_flags |= 1 << 25 }
     if x.reply_to is .Some(_) { w_flags |= 1 << 0 }
+    if x.transcription_timestamps is .Some(_) { w_flags |= 1 << 26 }
     if x.reply_markup is .Some(_) { w_flags |= 1 << 2 }
     if x.entities is .Some(_) { w_flags |= 1 << 3 }
     if x.schedule_date is .Some(_) { w_flags |= 1 << 10 }
@@ -4556,6 +4622,7 @@ pub fn hemogram.tl.fns.messages.SendMedia.write(x: hemogram.tl.fns.messages.Send
     if x.reply_to is .Some(v) { v.write(mut out) }
     x.media.write(mut out)
     hemogram.tl.put_bytes(mut out, x.message)
+    if x.transcription_timestamps is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     hemogram.tl.put_i64(mut out, x.random_id)
     if x.reply_markup is .Some(v) { v.write(mut out) }
     if x.entities is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
@@ -5622,9 +5689,11 @@ pub fn hemogram.tl.fns.messages.GetMessageEditData.send(x: hemogram.tl.fns.messa
 pub struct hemogram.tl.fns.messages.EditMessage {
     pub no_webpage: bool = false
     pub invert_media: bool = false
+    pub transcribed: bool = false
     pub peer: hemogram.tl.enums.InputPeer
     pub id: i32
     pub message: Option<str> = .None
+    pub transcription_timestamps: Option<Vec<hemogram.tl.enums.TranscriptionTimestamp>> = .None
     pub media: Option<hemogram.tl.enums.InputMedia> = .None
     pub reply_markup: Option<hemogram.tl.enums.ReplyMarkup> = .None
     pub entities: Option<Vec<hemogram.tl.enums.MessageEntity>> = .None
@@ -5634,11 +5703,13 @@ pub struct hemogram.tl.fns.messages.EditMessage {
     pub rich_message: Option<hemogram.tl.enums.InputRichMessage> = .None
 }
 pub fn hemogram.tl.fns.messages.EditMessage.write(x: hemogram.tl.fns.messages.EditMessage, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0xB106E66C)
+    out.push_u32_le(0x56A3CBBD)
     let w_flags: u32 = 0
     if x.no_webpage { w_flags |= 1 << 1 }
     if x.invert_media { w_flags |= 1 << 16 }
+    if x.transcribed { w_flags |= 1 << 24 }
     if x.message is .Some(_) { w_flags |= 1 << 11 }
+    if x.transcription_timestamps is .Some(_) { w_flags |= 1 << 25 }
     if x.media is .Some(_) { w_flags |= 1 << 14 }
     if x.reply_markup is .Some(_) { w_flags |= 1 << 2 }
     if x.entities is .Some(_) { w_flags |= 1 << 3 }
@@ -5650,6 +5721,7 @@ pub fn hemogram.tl.fns.messages.EditMessage.write(x: hemogram.tl.fns.messages.Ed
     x.peer.write(mut out)
     hemogram.tl.put_i32(mut out, x.id)
     if x.message is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    if x.transcription_timestamps is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.media is .Some(v) { v.write(mut out) }
     if x.reply_markup is .Some(v) { v.write(mut out) }
     if x.entities is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
@@ -5671,19 +5743,23 @@ pub fn hemogram.tl.fns.messages.EditMessage.send(x: hemogram.tl.fns.messages.Edi
 pub struct hemogram.tl.fns.messages.EditInlineBotMessage {
     pub no_webpage: bool = false
     pub invert_media: bool = false
+    pub transcribed: bool = false
     pub id: hemogram.tl.enums.InputBotInlineMessageID
     pub message: Option<str> = .None
+    pub transcription_timestamps: Option<Vec<hemogram.tl.enums.TranscriptionTimestamp>> = .None
     pub media: Option<hemogram.tl.enums.InputMedia> = .None
     pub reply_markup: Option<hemogram.tl.enums.ReplyMarkup> = .None
     pub entities: Option<Vec<hemogram.tl.enums.MessageEntity>> = .None
     pub rich_message: Option<hemogram.tl.enums.InputRichMessage> = .None
 }
 pub fn hemogram.tl.fns.messages.EditInlineBotMessage.write(x: hemogram.tl.fns.messages.EditInlineBotMessage, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0xA423BB51)
+    out.push_u32_le(0x33908B3E)
     let w_flags: u32 = 0
     if x.no_webpage { w_flags |= 1 << 1 }
     if x.invert_media { w_flags |= 1 << 16 }
+    if x.transcribed { w_flags |= 1 << 24 }
     if x.message is .Some(_) { w_flags |= 1 << 11 }
+    if x.transcription_timestamps is .Some(_) { w_flags |= 1 << 25 }
     if x.media is .Some(_) { w_flags |= 1 << 14 }
     if x.reply_markup is .Some(_) { w_flags |= 1 << 2 }
     if x.entities is .Some(_) { w_flags |= 1 << 3 }
@@ -5691,6 +5767,7 @@ pub fn hemogram.tl.fns.messages.EditInlineBotMessage.write(x: hemogram.tl.fns.me
     out.push_u32_le(w_flags)
     x.id.write(mut out)
     if x.message is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    if x.transcription_timestamps is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.media is .Some(v) { v.write(mut out) }
     if x.reply_markup is .Some(v) { v.write(mut out) }
     if x.entities is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
@@ -7863,20 +7940,23 @@ pub struct hemogram.tl.fns.messages.TranslateText {
     pub text: Option<Vec<hemogram.tl.enums.TextWithEntities>> = .None
     pub to_lang: str
     pub tone: Option<str> = .None
+    pub ref: Option<str> = .None
 }
 pub fn hemogram.tl.fns.messages.TranslateText.write(x: hemogram.tl.fns.messages.TranslateText, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0xA5EEC345)
+    out.push_u32_le(0xF635D2EF)
     let w_flags: u32 = 0
     if x.peer is .Some(_) { w_flags |= 1 << 0 }
     if x.id is .Some(_) { w_flags |= 1 << 0 }
     if x.text is .Some(_) { w_flags |= 1 << 1 }
     if x.tone is .Some(_) { w_flags |= 1 << 2 }
+    if x.ref is .Some(_) { w_flags |= 1 << 3 }
     out.push_u32_le(w_flags)
     if x.peer is .Some(v) { v.write(mut out) }
     if x.id is .Some(v) { hemogram.tl.put_i32_vec(mut out, v) }
     if x.text is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     hemogram.tl.put_bytes(mut out, x.to_lang)
     if x.tone is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    if x.ref is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
 }
 pub fn hemogram.tl.fns.messages.TranslateText.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.messages.TranslatedText from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.messages.TranslatedText.read(mut r)? }
 /// Calls the method and waits for its answer.
@@ -10153,20 +10233,23 @@ pub struct hemogram.tl.fns.messages.TranslateRichMessage {
     pub text: Option<Vec<hemogram.tl.enums.InputRichMessage>> = .None
     pub to_lang: str
     pub tone: Option<str> = .None
+    pub ref: Option<str> = .None
 }
 pub fn hemogram.tl.fns.messages.TranslateRichMessage.write(x: hemogram.tl.fns.messages.TranslateRichMessage, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x1A542004)
+    out.push_u32_le(0x0FA72139)
     let w_flags: u32 = 0
     if x.peer is .Some(_) { w_flags |= 1 << 0 }
     if x.id is .Some(_) { w_flags |= 1 << 0 }
     if x.text is .Some(_) { w_flags |= 1 << 1 }
     if x.tone is .Some(_) { w_flags |= 1 << 2 }
+    if x.ref is .Some(_) { w_flags |= 1 << 3 }
     out.push_u32_le(w_flags)
     if x.peer is .Some(v) { v.write(mut out) }
     if x.id is .Some(v) { hemogram.tl.put_i32_vec(mut out, v) }
     if x.text is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     hemogram.tl.put_bytes(mut out, x.to_lang)
     if x.tone is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    if x.ref is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
 }
 pub fn hemogram.tl.fns.messages.TranslateRichMessage.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.messages.TranslatedRichMessage from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.messages.TranslatedRichMessage.read(mut r)? }
 /// Calls the method and waits for its answer.
@@ -12745,20 +12828,26 @@ pub struct hemogram.tl.fns.bots.SetBotInfo {
     pub name: Option<str> = .None
     pub about: Option<str> = .None
     pub description: Option<str> = .None
+    pub description_photo: Option<hemogram.tl.enums.InputPhoto> = .None
+    pub description_document: Option<hemogram.tl.enums.InputDocument> = .None
 }
 pub fn hemogram.tl.fns.bots.SetBotInfo.write(x: hemogram.tl.fns.bots.SetBotInfo, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x10CF3123)
+    out.push_u32_le(0xB8DC973E)
     let w_flags: u32 = 0
     if x.bot is .Some(_) { w_flags |= 1 << 2 }
     if x.name is .Some(_) { w_flags |= 1 << 3 }
     if x.about is .Some(_) { w_flags |= 1 << 0 }
     if x.description is .Some(_) { w_flags |= 1 << 1 }
+    if x.description_photo is .Some(_) { w_flags |= 1 << 4 }
+    if x.description_document is .Some(_) { w_flags |= 1 << 5 }
     out.push_u32_le(w_flags)
     if x.bot is .Some(v) { v.write(mut out) }
     hemogram.tl.put_bytes(mut out, x.lang_code)
     if x.name is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
     if x.about is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
     if x.description is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    if x.description_photo is .Some(v) { v.write(mut out) }
+    if x.description_document is .Some(v) { v.write(mut out) }
 }
 pub fn hemogram.tl.fns.bots.SetBotInfo.read_reply(mut r: hemogram.tl.Reader) -> bool from {} fails { hemogram.tl.Bad } { r.bool()? }
 /// Calls the method and waits for its answer.
@@ -15372,6 +15461,37 @@ pub fn hemogram.tl.fns.payments.GetResaleStarGiftsMerged.send(x: hemogram.tl.fns
     let body = c.call(out)?
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.payments.GetResaleStarGiftsMerged.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `payments.getUnlistedStarGifts`
+pub struct hemogram.tl.fns.payments.GetUnlistedStarGifts {
+    pub offerable: bool = false
+    pub gift_ids: Vec<i64>
+    pub attributes: Option<Vec<hemogram.tl.enums.StarGiftAttributeId>> = .None
+    pub gift_num: Option<i32> = .None
+    pub offset: str
+    pub limit: i32
+}
+pub fn hemogram.tl.fns.payments.GetUnlistedStarGifts.write(x: hemogram.tl.fns.payments.GetUnlistedStarGifts, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xFB9EFC85)
+    let w_flags: u32 = 0
+    if x.offerable { w_flags |= 1 << 0 }
+    if x.attributes is .Some(_) { w_flags |= 1 << 1 }
+    if x.gift_num is .Some(_) { w_flags |= 1 << 2 }
+    out.push_u32_le(w_flags)
+    hemogram.tl.put_i64_vec(mut out, x.gift_ids)
+    if x.attributes is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
+    if x.gift_num is .Some(v) { hemogram.tl.put_i32(mut out, v) }
+    hemogram.tl.put_bytes(mut out, x.offset)
+    hemogram.tl.put_i32(mut out, x.limit)
+}
+pub fn hemogram.tl.fns.payments.GetUnlistedStarGifts.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.payments.UnlistedStarGifts from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.payments.UnlistedStarGifts.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.payments.GetUnlistedStarGifts.send(x: hemogram.tl.fns.payments.GetUnlistedStarGifts, mut c: hemogram.Client) -> hemogram.tl.enums.payments.UnlistedStarGifts from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.payments.GetUnlistedStarGifts.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }
 /// `stickers.createStickerSet`
 pub struct hemogram.tl.fns.stickers.CreateStickerSet {
@@ -18083,6 +18203,28 @@ pub fn hemogram.tl.fns.fragment.GetCollectibleInfo.send(x: hemogram.tl.fns.fragm
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.fragment.GetCollectibleInfo.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }
+/// `fragment.assignUsername`
+pub struct hemogram.tl.fns.fragment.AssignUsername {
+    pub peer: Option<hemogram.tl.enums.InputPeer> = .None
+    pub username: str
+}
+pub fn hemogram.tl.fns.fragment.AssignUsername.write(x: hemogram.tl.fns.fragment.AssignUsername, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x62C97DE4)
+    let w_flags: u32 = 0
+    if x.peer is .Some(_) { w_flags |= 1 << 0 }
+    out.push_u32_le(w_flags)
+    if x.peer is .Some(v) { v.write(mut out) }
+    hemogram.tl.put_bytes(mut out, x.username)
+}
+pub fn hemogram.tl.fns.fragment.AssignUsername.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.fragment.AssignUsernameResult from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.fragment.AssignUsernameResult.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.fragment.AssignUsername.send(x: hemogram.tl.fns.fragment.AssignUsername, mut c: hemogram.Client) -> hemogram.tl.enums.fragment.AssignUsernameResult from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.fragment.AssignUsername.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
 /// `aicompose.createTone`
 pub struct hemogram.tl.fns.aicompose.CreateTone {
     pub display_author: bool = false
@@ -18454,10 +18596,12 @@ pub struct hemogram.tl.fns.ephemeral.SendMessage {
     pub welcome: bool = false
     pub anchor: bool = false
     pub noforwards: bool = false
+    pub transcribed: bool = false
     pub peer: Option<hemogram.tl.enums.InputPeer> = .None
     pub receiver_id: hemogram.tl.enums.InputUser
     pub query_id: Option<i64> = .None
     pub message: str
+    pub transcription_timestamps: Option<Vec<hemogram.tl.enums.TranscriptionTimestamp>> = .None
     pub entities: Option<Vec<hemogram.tl.enums.MessageEntity>> = .None
     pub media: Option<hemogram.tl.enums.InputMedia> = .None
     pub reply_markup: Option<hemogram.tl.enums.ReplyMarkup> = .None
@@ -18466,14 +18610,16 @@ pub struct hemogram.tl.fns.ephemeral.SendMessage {
     pub reply_to: Option<hemogram.tl.enums.InputReplyTo> = .None
 }
 pub fn hemogram.tl.fns.ephemeral.SendMessage.write(x: hemogram.tl.fns.ephemeral.SendMessage, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0xBA8D5F35)
+    out.push_u32_le(0xF3D2C453)
     let w_flags: u32 = 0
     if x.invert_media { w_flags |= 1 << 6 }
     if x.welcome { w_flags |= 1 << 7 }
     if x.anchor { w_flags |= 1 << 9 }
     if x.noforwards { w_flags |= 1 << 10 }
+    if x.transcribed { w_flags |= 1 << 11 }
     if x.peer is .Some(_) { w_flags |= 1 << 8 }
     if x.query_id is .Some(_) { w_flags |= 1 << 0 }
+    if x.transcription_timestamps is .Some(_) { w_flags |= 1 << 12 }
     if x.entities is .Some(_) { w_flags |= 1 << 1 }
     if x.media is .Some(_) { w_flags |= 1 << 2 }
     if x.reply_markup is .Some(_) { w_flags |= 1 << 3 }
@@ -18484,6 +18630,7 @@ pub fn hemogram.tl.fns.ephemeral.SendMessage.write(x: hemogram.tl.fns.ephemeral.
     x.receiver_id.write(mut out)
     if x.query_id is .Some(v) { hemogram.tl.put_i64(mut out, v) }
     hemogram.tl.put_bytes(mut out, x.message)
+    if x.transcription_timestamps is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.entities is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.media is .Some(v) { v.write(mut out) }
     if x.reply_markup is .Some(v) { v.write(mut out) }
@@ -18575,22 +18722,26 @@ pub fn hemogram.tl.fns.ephemeral.GetCallbackAnswer.send(x: hemogram.tl.fns.ephem
 pub struct hemogram.tl.fns.ephemeral.EditMessage {
     pub invert_media: bool = false
     pub welcome: bool = false
+    pub transcribed: bool = false
     pub peer: Option<hemogram.tl.enums.InputPeer> = .None
     pub receiver_id: hemogram.tl.enums.InputUser
     pub id: i32
     pub message: Option<str> = .None
+    pub transcription_timestamps: Option<Vec<hemogram.tl.enums.TranscriptionTimestamp>> = .None
     pub media: Option<hemogram.tl.enums.InputMedia> = .None
     pub entities: Option<Vec<hemogram.tl.enums.MessageEntity>> = .None
     pub reply_markup: Option<hemogram.tl.enums.ReplyMarkup> = .None
     pub rich_message: Option<hemogram.tl.enums.InputRichMessage> = .None
 }
 pub fn hemogram.tl.fns.ephemeral.EditMessage.write(x: hemogram.tl.fns.ephemeral.EditMessage, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0xCF9C725B)
+    out.push_u32_le(0x22BAE135)
     let w_flags: u32 = 0
     if x.invert_media { w_flags |= 1 << 5 }
     if x.welcome { w_flags |= 1 << 6 }
+    if x.transcribed { w_flags |= 1 << 8 }
     if x.peer is .Some(_) { w_flags |= 1 << 7 }
     if x.message is .Some(_) { w_flags |= 1 << 0 }
+    if x.transcription_timestamps is .Some(_) { w_flags |= 1 << 9 }
     if x.media is .Some(_) { w_flags |= 1 << 3 }
     if x.entities is .Some(_) { w_flags |= 1 << 1 }
     if x.reply_markup is .Some(_) { w_flags |= 1 << 2 }
@@ -18600,6 +18751,7 @@ pub fn hemogram.tl.fns.ephemeral.EditMessage.write(x: hemogram.tl.fns.ephemeral.
     x.receiver_id.write(mut out)
     hemogram.tl.put_i32(mut out, x.id)
     if x.message is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    if x.transcription_timestamps is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.media is .Some(v) { v.write(mut out) }
     if x.entities is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.reply_markup is .Some(v) { v.write(mut out) }
@@ -19624,4 +19776,152 @@ pub fn hemogram.tl.fns.feed.SetChannelHidden.send(x: hemogram.tl.fns.feed.SetCha
     let body = c.call(out)?
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.feed.SetChannelHidden.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.getProviders`
+@derive(Copy)
+pub struct hemogram.tl.fns.agent.GetProviders {
+    pub hash: i64
+}
+pub fn hemogram.tl.fns.agent.GetProviders.write(x: hemogram.tl.fns.agent.GetProviders, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xCE0E7413)
+    hemogram.tl.put_i64(mut out, x.hash)
+}
+pub fn hemogram.tl.fns.agent.GetProviders.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Providers from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Providers.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.GetProviders.send(x: hemogram.tl.fns.agent.GetProviders, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Providers from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.GetProviders.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.getSettings`
+@derive(Copy)
+pub struct hemogram.tl.fns.agent.GetSettings {
+}
+pub fn hemogram.tl.fns.agent.GetSettings.write(_x: hemogram.tl.fns.agent.GetSettings, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xFB0F9757)
+}
+pub fn hemogram.tl.fns.agent.GetSettings.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Settings from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Settings.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.GetSettings.send(x: hemogram.tl.fns.agent.GetSettings, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Settings from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.GetSettings.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.getModels`
+pub struct hemogram.tl.fns.agent.GetModels {
+    pub provider: str
+    pub query: Option<str> = .None
+    pub offset: Option<str> = .None
+    pub limit: i32
+}
+pub fn hemogram.tl.fns.agent.GetModels.write(x: hemogram.tl.fns.agent.GetModels, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xE8D52912)
+    let w_flags: u32 = 0
+    if x.query is .Some(_) { w_flags |= 1 << 0 }
+    if x.offset is .Some(_) { w_flags |= 1 << 1 }
+    out.push_u32_le(w_flags)
+    hemogram.tl.put_bytes(mut out, x.provider)
+    if x.query is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    if x.offset is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    hemogram.tl.put_i32(mut out, x.limit)
+}
+pub fn hemogram.tl.fns.agent.GetModels.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Models from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Models.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.GetModels.send(x: hemogram.tl.fns.agent.GetModels, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Models from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.GetModels.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.setModel`
+pub struct hemogram.tl.fns.agent.SetModel {
+    pub model: str
+}
+pub fn hemogram.tl.fns.agent.SetModel.write(x: hemogram.tl.fns.agent.SetModel, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x217E5447)
+    hemogram.tl.put_bytes(mut out, x.model)
+}
+pub fn hemogram.tl.fns.agent.SetModel.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Settings from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Settings.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.SetModel.send(x: hemogram.tl.fns.agent.SetModel, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Settings from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.SetModel.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.setEffort`
+pub struct hemogram.tl.fns.agent.SetEffort {
+    pub effort: str
+}
+pub fn hemogram.tl.fns.agent.SetEffort.write(x: hemogram.tl.fns.agent.SetEffort, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x78F1D2C7)
+    hemogram.tl.put_bytes(mut out, x.effort)
+}
+pub fn hemogram.tl.fns.agent.SetEffort.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Settings from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Settings.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.SetEffort.send(x: hemogram.tl.fns.agent.SetEffort, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Settings from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.SetEffort.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.connect`
+pub struct hemogram.tl.fns.agent.Connect {
+    pub provider: str
+    pub key: str
+}
+pub fn hemogram.tl.fns.agent.Connect.write(x: hemogram.tl.fns.agent.Connect, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xFF2471EC)
+    hemogram.tl.put_bytes(mut out, x.provider)
+    hemogram.tl.put_bytes(mut out, x.key)
+}
+pub fn hemogram.tl.fns.agent.Connect.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Settings from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Settings.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.Connect.send(x: hemogram.tl.fns.agent.Connect, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Settings from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.Connect.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.disconnect`
+pub struct hemogram.tl.fns.agent.Disconnect {
+    pub provider: str
+}
+pub fn hemogram.tl.fns.agent.Disconnect.write(x: hemogram.tl.fns.agent.Disconnect, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x9ABCF719)
+    hemogram.tl.put_bytes(mut out, x.provider)
+}
+pub fn hemogram.tl.fns.agent.Disconnect.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Settings from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Settings.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.Disconnect.send(x: hemogram.tl.fns.agent.Disconnect, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Settings from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.Disconnect.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `agent.setActiveProvider`
+pub struct hemogram.tl.fns.agent.SetActiveProvider {
+    pub provider: str
+}
+pub fn hemogram.tl.fns.agent.SetActiveProvider.write(x: hemogram.tl.fns.agent.SetActiveProvider, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xBCB25188)
+    hemogram.tl.put_bytes(mut out, x.provider)
+}
+pub fn hemogram.tl.fns.agent.SetActiveProvider.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.agent.Settings from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.agent.Settings.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.agent.SetActiveProvider.send(x: hemogram.tl.fns.agent.SetActiveProvider, mut c: hemogram.Client) -> hemogram.tl.enums.agent.Settings from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.agent.SetActiveProvider.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }

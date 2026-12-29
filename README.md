@@ -1,6 +1,6 @@
 # hemogram
 
-An experimental Telegram client library (MTProto 2.0, API layer 237) written in
+An experimental Telegram client library (MTProto 2.0, API layer 239) written in
 [Blood](https://blood-lang.org), modelled on [grammers](https://codeberg.org/Lonami/grammers).
 Built with Blood 0.0.26. It has no dependencies beyond Blood's standard library.
 
@@ -71,7 +71,7 @@ its type: `app.send_message(200i64, "hi")?`.
 ## The raw API
 
 Every method in the schema is a struct in `hemogram.tl.fns` with a typed `send`. Constructors are in
-`hemogram.tl.types`, and the enums that group them in `hemogram.tl.enums`. Fields holding one of nine large
+`hemogram.tl.types`, and the enums that group them in `hemogram.tl.enums`. Fields holding one of ten
 types, such as `MessageMedia` and `Update`, are stored as `hemogram.tl.Raw`; decode them with
 `hemogram.tl.enums.MessageMedia.from_raw(raw)`. The comment on `hemogram.tl.Raw` explains why.
 
