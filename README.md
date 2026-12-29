@@ -1,5 +1,7 @@
 # hemogram
 
+[![BloodPkg](https://bloodpkg.org/badge/amanoteam/hemogram.svg)](https://bloodpkg.org/pkg/amanoteam/hemogram/)
+
 An experimental Telegram client library (MTProto 2.0, API layer 237) written in
 [Blood](https://blood-lang.org), modelled on [grammers](https://codeberg.org/Lonami/grammers).
 Built with Blood 0.0.19. It has no dependencies beyond Blood's standard library.
