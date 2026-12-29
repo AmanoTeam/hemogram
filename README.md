@@ -1,6 +1,6 @@
 # hemogram
 
-An experimental Telegram client library (MTProto 2.0, API layer 239) written in
+An experimental Telegram client library (MTProto 2.0, API layer 240) written in
 [Blood](https://blood-lang.org), modelled on [grammers](https://codeberg.org/Lonami/grammers).
 Built with Blood 0.0.26. It has no dependencies beyond Blood's standard library.
 

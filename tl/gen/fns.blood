@@ -2,7 +2,7 @@
 namespace hemogram.tl
 
 /// The API layer the schema describes.
-pub const LAYER: i32 = 239
+pub const LAYER: i32 = 240
 /// `req_pq`
 @derive(Copy)
 pub struct hemogram.tl.fns.ReqPq {
@@ -3508,6 +3508,109 @@ pub fn hemogram.tl.fns.account.ReportSimState.send(x: hemogram.tl.fns.account.Re
     let body = c.call(out)?
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.account.ReportSimState.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `masks.getMask`
+pub struct hemogram.tl.fns.masks.GetMask {
+    pub mask: hemogram.tl.enums.InputMask
+}
+pub fn hemogram.tl.fns.masks.GetMask.write(x: hemogram.tl.fns.masks.GetMask, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x74C9FAB8)
+    x.mask.write(mut out)
+}
+pub fn hemogram.tl.fns.masks.GetMask.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Mask from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Mask.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.masks.GetMask.send(x: hemogram.tl.fns.masks.GetMask, mut c: hemogram.Client) -> hemogram.tl.enums.Mask from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.masks.GetMask.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `masks.getInstalledMasks`
+@derive(Copy)
+pub struct hemogram.tl.fns.masks.GetInstalledMasks {
+    pub hash: i64
+}
+pub fn hemogram.tl.fns.masks.GetInstalledMasks.write(x: hemogram.tl.fns.masks.GetInstalledMasks, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x837A2925)
+    hemogram.tl.put_i64(mut out, x.hash)
+}
+pub fn hemogram.tl.fns.masks.GetInstalledMasks.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.masks.Masks from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.masks.Masks.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.masks.GetInstalledMasks.send(x: hemogram.tl.fns.masks.GetInstalledMasks, mut c: hemogram.Client) -> hemogram.tl.enums.masks.Masks from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.masks.GetInstalledMasks.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `masks.installMask`
+pub struct hemogram.tl.fns.masks.InstallMask {
+    pub mask: hemogram.tl.enums.InputMask
+}
+pub fn hemogram.tl.fns.masks.InstallMask.write(x: hemogram.tl.fns.masks.InstallMask, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x7178145F)
+    x.mask.write(mut out)
+}
+pub fn hemogram.tl.fns.masks.InstallMask.read_reply(mut r: hemogram.tl.Reader) -> bool from {} fails { hemogram.tl.Bad } { r.bool()? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.masks.InstallMask.send(x: hemogram.tl.fns.masks.InstallMask, mut c: hemogram.Client) -> bool from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.masks.InstallMask.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `masks.uninstallMask`
+pub struct hemogram.tl.fns.masks.UninstallMask {
+    pub mask: hemogram.tl.enums.InputMask
+}
+pub fn hemogram.tl.fns.masks.UninstallMask.write(x: hemogram.tl.fns.masks.UninstallMask, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x54E5F1D9)
+    x.mask.write(mut out)
+}
+pub fn hemogram.tl.fns.masks.UninstallMask.read_reply(mut r: hemogram.tl.Reader) -> bool from {} fails { hemogram.tl.Bad } { r.bool()? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.masks.UninstallMask.send(x: hemogram.tl.fns.masks.UninstallMask, mut c: hemogram.Client) -> bool from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.masks.UninstallMask.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `masks.reorderMasks`
+pub struct hemogram.tl.fns.masks.ReorderMasks {
+    pub order: Vec<i64>
+}
+pub fn hemogram.tl.fns.masks.ReorderMasks.write(x: hemogram.tl.fns.masks.ReorderMasks, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x3DE1C74B)
+    hemogram.tl.put_i64_vec(mut out, x.order)
+}
+pub fn hemogram.tl.fns.masks.ReorderMasks.read_reply(mut r: hemogram.tl.Reader) -> bool from {} fails { hemogram.tl.Bad } { r.bool()? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.masks.ReorderMasks.send(x: hemogram.tl.fns.masks.ReorderMasks, mut c: hemogram.Client) -> bool from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.masks.ReorderMasks.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `masks.getModels`
+pub struct hemogram.tl.fns.masks.GetModels {
+    pub platform: str
+}
+pub fn hemogram.tl.fns.masks.GetModels.write(x: hemogram.tl.fns.masks.GetModels, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x13F6A493)
+    hemogram.tl.put_bytes(mut out, x.platform)
+}
+pub fn hemogram.tl.fns.masks.GetModels.read_reply(mut r: hemogram.tl.Reader) -> Vec<hemogram.tl.enums.MaskModel> from {} fails { hemogram.tl.Bad } { { let v: Vec<hemogram.tl.enums.MaskModel> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.MaskModel.read(mut r)?) }; v } }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.masks.GetModels.send(x: hemogram.tl.fns.masks.GetModels, mut c: hemogram.Client) -> Vec<hemogram.tl.enums.MaskModel> from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.masks.GetModels.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }
 /// `users.getUsers`
 pub struct hemogram.tl.fns.users.GetUsers {
@@ -10619,6 +10722,129 @@ pub fn hemogram.tl.fns.messages.GetVoipModels.send(x: hemogram.tl.fns.messages.G
     let r = hemogram.tl.Reader.new(body)
     try { hemogram.tl.fns.messages.GetVoipModels.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
 }
+/// `messages.getMapIndex`
+@derive(Copy)
+pub struct hemogram.tl.fns.messages.GetMapIndex {
+    pub version: i32
+}
+pub fn hemogram.tl.fns.messages.GetMapIndex.write(x: hemogram.tl.fns.messages.GetMapIndex, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xB6A54610)
+    hemogram.tl.put_i32(mut out, x.version)
+}
+pub fn hemogram.tl.fns.messages.GetMapIndex.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.MapIndex from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.MapIndex.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.messages.GetMapIndex.send(x: hemogram.tl.fns.messages.GetMapIndex, mut c: hemogram.Client) -> hemogram.tl.enums.MapIndex from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.messages.GetMapIndex.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `messages.getMapPacks`
+pub struct hemogram.tl.fns.messages.GetMapPacks {
+    pub version: i32
+    pub roots: Vec<i64>
+}
+pub fn hemogram.tl.fns.messages.GetMapPacks.write(x: hemogram.tl.fns.messages.GetMapPacks, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xE05BAB8A)
+    hemogram.tl.put_i32(mut out, x.version)
+    hemogram.tl.put_i64_vec(mut out, x.roots)
+}
+pub fn hemogram.tl.fns.messages.GetMapPacks.read_reply(mut r: hemogram.tl.Reader) -> Vec<hemogram.tl.enums.Document> from {} fails { hemogram.tl.Bad } { { let v: Vec<hemogram.tl.enums.Document> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.Document.read(mut r)?) }; v } }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.messages.GetMapPacks.send(x: hemogram.tl.fns.messages.GetMapPacks, mut c: hemogram.Client) -> Vec<hemogram.tl.enums.Document> from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.messages.GetMapPacks.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `messages.getTranslationModels`
+@derive(Copy)
+pub struct hemogram.tl.fns.messages.GetTranslationModels {
+    pub version: i32
+}
+pub fn hemogram.tl.fns.messages.GetTranslationModels.write(x: hemogram.tl.fns.messages.GetTranslationModels, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x90E0D5E9)
+    hemogram.tl.put_i32(mut out, x.version)
+}
+pub fn hemogram.tl.fns.messages.GetTranslationModels.read_reply(mut r: hemogram.tl.Reader) -> Vec<hemogram.tl.enums.TranslationModel> from {} fails { hemogram.tl.Bad } { { let v: Vec<hemogram.tl.enums.TranslationModel> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.TranslationModel.read(mut r)?) }; v } }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.messages.GetTranslationModels.send(x: hemogram.tl.fns.messages.GetTranslationModels, mut c: hemogram.Client) -> Vec<hemogram.tl.enums.TranslationModel> from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.messages.GetTranslationModels.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `stories.sendPaidReaction`
+pub struct hemogram.tl.fns.stories.SendPaidReaction {
+    pub peer: hemogram.tl.enums.InputPeer
+    pub story_id: i32
+    pub count: i32
+    pub random_id: i64
+    pub private: Option<hemogram.tl.enums.PaidReactionPrivacy> = .None
+}
+pub fn hemogram.tl.fns.stories.SendPaidReaction.write(x: hemogram.tl.fns.stories.SendPaidReaction, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x16418259)
+    let w_flags: u32 = 0
+    if x.private is .Some(_) { w_flags |= 1 << 0 }
+    out.push_u32_le(w_flags)
+    x.peer.write(mut out)
+    hemogram.tl.put_i32(mut out, x.story_id)
+    hemogram.tl.put_i32(mut out, x.count)
+    hemogram.tl.put_i64(mut out, x.random_id)
+    if x.private is .Some(v) { v.write(mut out) }
+}
+pub fn hemogram.tl.fns.stories.SendPaidReaction.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Updates from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Updates.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.stories.SendPaidReaction.send(x: hemogram.tl.fns.stories.SendPaidReaction, mut c: hemogram.Client) -> hemogram.tl.enums.Updates from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.stories.SendPaidReaction.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `stories.togglePaidReactionPrivacy`
+pub struct hemogram.tl.fns.stories.TogglePaidReactionPrivacy {
+    pub peer: hemogram.tl.enums.InputPeer
+    pub story_id: i32
+    pub private: hemogram.tl.enums.PaidReactionPrivacy
+}
+pub fn hemogram.tl.fns.stories.TogglePaidReactionPrivacy.write(x: hemogram.tl.fns.stories.TogglePaidReactionPrivacy, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xCA5B9DDF)
+    x.peer.write(mut out)
+    hemogram.tl.put_i32(mut out, x.story_id)
+    x.private.write(mut out)
+}
+pub fn hemogram.tl.fns.stories.TogglePaidReactionPrivacy.read_reply(mut r: hemogram.tl.Reader) -> bool from {} fails { hemogram.tl.Bad } { r.bool()? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.stories.TogglePaidReactionPrivacy.send(x: hemogram.tl.fns.stories.TogglePaidReactionPrivacy, mut c: hemogram.Client) -> bool from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.stories.TogglePaidReactionPrivacy.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
+/// `stories.getExtendedMedia`
+pub struct hemogram.tl.fns.stories.GetExtendedMedia {
+    pub peer: hemogram.tl.enums.InputPeer
+    pub story_id: i32
+}
+pub fn hemogram.tl.fns.stories.GetExtendedMedia.write(x: hemogram.tl.fns.stories.GetExtendedMedia, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x72C11203)
+    x.peer.write(mut out)
+    hemogram.tl.put_i32(mut out, x.story_id)
+}
+pub fn hemogram.tl.fns.stories.GetExtendedMedia.read_reply(mut r: hemogram.tl.Reader) -> hemogram.tl.enums.Updates from {} fails { hemogram.tl.Bad } { hemogram.tl.enums.Updates.read(mut r)? }
+/// Calls the method and waits for its answer.
+pub fn hemogram.tl.fns.stories.GetExtendedMedia.send(x: hemogram.tl.fns.stories.GetExtendedMedia, mut c: hemogram.Client) -> hemogram.tl.enums.Updates from {} needs { hemogram.Network } fails { hemogram.Error } {
+    let out = std.bytes.Bytes.new()
+    x.write(mut out)
+    let body = c.call(out)?
+    let r = hemogram.tl.Reader.new(body)
+    try { hemogram.tl.fns.stories.GetExtendedMedia.read_reply(mut r)? } catch { hemogram.tl.Bad { at, id } => fail hemogram.Error.Decode { at, id } }
+}
 /// `updates.getState`
 @derive(Copy)
 pub struct hemogram.tl.fns.updates.GetState {
@@ -14486,13 +14712,15 @@ pub struct hemogram.tl.fns.payments.GetSavedStarGifts {
     pub exclude_unupgradable: bool = false
     pub peer_color_available: bool = false
     pub exclude_hosted: bool = false
+    pub gift_ids: Option<Vec<i64>> = .None
+    pub attributes: Option<Vec<hemogram.tl.enums.StarGiftAttributeId>> = .None
     pub peer: hemogram.tl.enums.InputPeer
     pub collection_id: Option<i32> = .None
     pub offset: str
     pub limit: i32
 }
 pub fn hemogram.tl.fns.payments.GetSavedStarGifts.write(x: hemogram.tl.fns.payments.GetSavedStarGifts, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0xA319E569)
+    out.push_u32_le(0xD3F89908)
     let w_flags: u32 = 0
     if x.exclude_unsaved { w_flags |= 1 << 0 }
     if x.exclude_saved { w_flags |= 1 << 1 }
@@ -14503,8 +14731,12 @@ pub fn hemogram.tl.fns.payments.GetSavedStarGifts.write(x: hemogram.tl.fns.payme
     if x.exclude_unupgradable { w_flags |= 1 << 8 }
     if x.peer_color_available { w_flags |= 1 << 9 }
     if x.exclude_hosted { w_flags |= 1 << 10 }
+    if x.gift_ids is .Some(_) { w_flags |= 1 << 11 }
+    if x.attributes is .Some(_) { w_flags |= 1 << 12 }
     if x.collection_id is .Some(_) { w_flags |= 1 << 6 }
     out.push_u32_le(w_flags)
+    if x.gift_ids is .Some(v) { hemogram.tl.put_i64_vec(mut out, v) }
+    if x.attributes is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     x.peer.write(mut out)
     if x.collection_id is .Some(v) { hemogram.tl.put_i32(mut out, v) }
     hemogram.tl.put_bytes(mut out, x.offset)

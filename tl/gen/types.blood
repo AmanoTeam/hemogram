@@ -10086,36 +10086,6 @@ pub fn hemogram.tl.types.UpdateForYouSettings.read(mut r: hemogram.tl.Reader) ->
     hemogram.tl.types.UpdateForYouSettings { settings: r_settings,  }
 }
 pub fn hemogram.tl.types.UpdateForYouSettings.id() -> u32 { 0xB61725AE }
-/// `updateDeleteMessagesUpTo`
-@derive(Copy)
-pub struct hemogram.tl.types.UpdateDeleteMessagesUpTo {
-    pub peer: hemogram.tl.enums.Peer
-    pub top_msg_id: Option<i32> = .None
-    pub max_id: i32
-    pub pts: i32
-    pub pts_count: i32
-}
-pub fn hemogram.tl.types.UpdateDeleteMessagesUpTo.write(x: hemogram.tl.types.UpdateDeleteMessagesUpTo, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0xA1E909FC)
-    let w_flags: u32 = 0
-    if x.top_msg_id is .Some(_) { w_flags |= 1 << 0 }
-    out.push_u32_le(w_flags)
-    x.peer.write(mut out)
-    if x.top_msg_id is .Some(v) { hemogram.tl.put_i32(mut out, v) }
-    hemogram.tl.put_i32(mut out, x.max_id)
-    hemogram.tl.put_i32(mut out, x.pts)
-    hemogram.tl.put_i32(mut out, x.pts_count)
-}
-pub fn hemogram.tl.types.UpdateDeleteMessagesUpTo.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.UpdateDeleteMessagesUpTo from {} fails { hemogram.tl.Bad } {
-    let r_flags = r.u32()?
-    let r_peer = hemogram.tl.enums.Peer.read(mut r)?
-    let r_top_msg_id: Option<i32> = if r_flags & (1 << 0) != 0 { .Some(r.i32()?) } else { .None }
-    let r_max_id = r.i32()?
-    let r_pts = r.i32()?
-    let r_pts_count = r.i32()?
-    hemogram.tl.types.UpdateDeleteMessagesUpTo { peer: r_peer, top_msg_id: r_top_msg_id, max_id: r_max_id, pts: r_pts, pts_count: r_pts_count,  }
-}
-pub fn hemogram.tl.types.UpdateDeleteMessagesUpTo.id() -> u32 { 0xA1E909FC }
 /// `updateAgentSettings`
 pub struct hemogram.tl.types.UpdateAgentSettings {
     pub settings: hemogram.tl.enums.agent.Settings
@@ -16541,6 +16511,30 @@ pub fn hemogram.tl.types.PageBlockDocument.read(mut r: hemogram.tl.Reader) -> he
     hemogram.tl.types.PageBlockDocument { document_id: r_document_id, caption: r_caption,  }
 }
 pub fn hemogram.tl.types.PageBlockDocument.id() -> u32 { 0x38FA3BA3 }
+/// `pageBlockGroup`
+pub struct hemogram.tl.types.PageBlockGroup {
+    pub no_animate: bool = false
+    pub id: Option<str> = .None
+    /// Serialized `hemogram.tl.enums.PageBlock`.
+    pub blocks: Vec<hemogram.tl.Raw>
+}
+pub fn hemogram.tl.types.PageBlockGroup.write(x: hemogram.tl.types.PageBlockGroup, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x3382FA83)
+    let w_flags: u32 = 0
+    if x.no_animate { w_flags |= 1 << 1 }
+    if x.id is .Some(_) { w_flags |= 1 << 0 }
+    out.push_u32_le(w_flags)
+    if x.id is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
+    hemogram.tl.put_vec_len(mut out, x.blocks.len()); for e in x.blocks { out.push_bytes(e.data) }
+}
+pub fn hemogram.tl.types.PageBlockGroup.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.PageBlockGroup from {} fails { hemogram.tl.Bad } {
+    let r_flags = r.u32()?
+    let r_no_animate = r_flags & (1 << 1) != 0
+    let r_id: Option<str> = if r_flags & (1 << 0) != 0 { .Some(r.str()?) } else { .None }
+    let r_blocks = { let v: Vec<hemogram.tl.Raw> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.PageBlock.read_raw(mut r)?) }; v }
+    hemogram.tl.types.PageBlockGroup { no_animate: r_no_animate, id: r_id, blocks: r_blocks,  }
+}
+pub fn hemogram.tl.types.PageBlockGroup.id() -> u32 { 0x3382FA83 }
 /// `phoneCallDiscardReasonMigrateConferenceCall`
 pub struct hemogram.tl.types.PhoneCallDiscardReasonMigrateConferenceCall {
     pub slug: str
@@ -25373,21 +25367,24 @@ pub struct hemogram.tl.types.StoryViews {
     pub forwards_count: Option<i32> = .None
     pub reactions: Option<Vec<hemogram.tl.enums.ReactionCount>> = .None
     pub reactions_count: Option<i32> = .None
+    pub top_reactors: Option<Vec<hemogram.tl.enums.MessageReactor>> = .None
     pub recent_viewers: Option<Vec<i64>> = .None
 }
 pub fn hemogram.tl.types.StoryViews.write(x: hemogram.tl.types.StoryViews, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x8D595CD6)
+    out.push_u32_le(0x1F68F201)
     let w_flags: u32 = 0
     if x.has_viewers { w_flags |= 1 << 1 }
     if x.forwards_count is .Some(_) { w_flags |= 1 << 2 }
     if x.reactions is .Some(_) { w_flags |= 1 << 3 }
     if x.reactions_count is .Some(_) { w_flags |= 1 << 4 }
+    if x.top_reactors is .Some(_) { w_flags |= 1 << 5 }
     if x.recent_viewers is .Some(_) { w_flags |= 1 << 0 }
     out.push_u32_le(w_flags)
     hemogram.tl.put_i32(mut out, x.views_count)
     if x.forwards_count is .Some(v) { hemogram.tl.put_i32(mut out, v) }
     if x.reactions is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.reactions_count is .Some(v) { hemogram.tl.put_i32(mut out, v) }
+    if x.top_reactors is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.recent_viewers is .Some(v) { hemogram.tl.put_i64_vec(mut out, v) }
 }
 pub fn hemogram.tl.types.StoryViews.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.StoryViews from {} fails { hemogram.tl.Bad } {
@@ -25397,8 +25394,9 @@ pub fn hemogram.tl.types.StoryViews.read(mut r: hemogram.tl.Reader) -> hemogram.
     let r_forwards_count: Option<i32> = if r_flags & (1 << 2) != 0 { .Some(r.i32()?) } else { .None }
     let r_reactions: Option<Vec<hemogram.tl.enums.ReactionCount>> = if r_flags & (1 << 3) != 0 { .Some({ let v: Vec<hemogram.tl.enums.ReactionCount> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.ReactionCount.read(mut r)?) }; v }) } else { .None }
     let r_reactions_count: Option<i32> = if r_flags & (1 << 4) != 0 { .Some(r.i32()?) } else { .None }
+    let r_top_reactors: Option<Vec<hemogram.tl.enums.MessageReactor>> = if r_flags & (1 << 5) != 0 { .Some({ let v: Vec<hemogram.tl.enums.MessageReactor> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.MessageReactor.read(mut r)?) }; v }) } else { .None }
     let r_recent_viewers: Option<Vec<i64>> = if r_flags & (1 << 0) != 0 { .Some(r.i64_vec()?) } else { .None }
-    hemogram.tl.types.StoryViews { has_viewers: r_has_viewers, views_count: r_views_count, forwards_count: r_forwards_count, reactions: r_reactions, reactions_count: r_reactions_count, recent_viewers: r_recent_viewers,  }
+    hemogram.tl.types.StoryViews { has_viewers: r_has_viewers, views_count: r_views_count, forwards_count: r_forwards_count, reactions: r_reactions, reactions_count: r_reactions_count, top_reactors: r_top_reactors, recent_viewers: r_recent_viewers,  }
 }
 /// `storyItemDeleted`
 @derive(Copy)
@@ -25469,9 +25467,10 @@ pub struct hemogram.tl.types.StoryItem {
     pub sent_reaction: Option<hemogram.tl.enums.Reaction> = .None
     pub albums: Option<Vec<i32>> = .None
     pub music: Option<hemogram.tl.enums.Document> = .None
+    pub sent_paid_reaction_count: Option<i32> = .None
 }
 pub fn hemogram.tl.types.StoryItem.write(x: hemogram.tl.types.StoryItem, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x16A4B93C)
+    out.push_u32_le(0x53A1F8F1)
     let w_flags: u32 = 0
     if x.pinned { w_flags |= 1 << 5 }
     if x.public { w_flags |= 1 << 7 }
@@ -25492,6 +25491,7 @@ pub fn hemogram.tl.types.StoryItem.write(x: hemogram.tl.types.StoryItem, mut out
     if x.sent_reaction is .Some(_) { w_flags |= 1 << 15 }
     if x.albums is .Some(_) { w_flags |= 1 << 19 }
     if x.music is .Some(_) { w_flags |= 1 << 20 }
+    if x.sent_paid_reaction_count is .Some(_) { w_flags |= 1 << 21 }
     out.push_u32_le(w_flags)
     hemogram.tl.put_i32(mut out, x.id)
     hemogram.tl.put_i32(mut out, x.date)
@@ -25507,6 +25507,7 @@ pub fn hemogram.tl.types.StoryItem.write(x: hemogram.tl.types.StoryItem, mut out
     if x.sent_reaction is .Some(v) { v.write(mut out) }
     if x.albums is .Some(v) { hemogram.tl.put_i32_vec(mut out, v) }
     if x.music is .Some(v) { v.write(mut out) }
+    if x.sent_paid_reaction_count is .Some(v) { hemogram.tl.put_i32(mut out, v) }
 }
 pub fn hemogram.tl.types.StoryItem.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.StoryItem from {} fails { hemogram.tl.Bad } {
     let r_flags = r.u32()?
@@ -25533,9 +25534,10 @@ pub fn hemogram.tl.types.StoryItem.read(mut r: hemogram.tl.Reader) -> hemogram.t
     let r_sent_reaction: Option<hemogram.tl.enums.Reaction> = if r_flags & (1 << 15) != 0 { .Some(hemogram.tl.enums.Reaction.read(mut r)?) } else { .None }
     let r_albums: Option<Vec<i32>> = if r_flags & (1 << 19) != 0 { .Some(r.i32_vec()?) } else { .None }
     let r_music: Option<hemogram.tl.enums.Document> = if r_flags & (1 << 20) != 0 { .Some(hemogram.tl.enums.Document.read(mut r)?) } else { .None }
-    hemogram.tl.types.StoryItem { pinned: r_pinned, public: r_public, close_friends: r_close_friends, min: r_min, noforwards: r_noforwards, edited: r_edited, contacts: r_contacts, selected_contacts: r_selected_contacts, out: r_out, id: r_id, date: r_date, from_id: r_from_id, fwd_from: r_fwd_from, expire_date: r_expire_date, caption: r_caption, entities: r_entities, media: r_media, media_areas: r_media_areas, privacy: r_privacy, views: r_views, sent_reaction: r_sent_reaction, albums: r_albums, music: r_music,  }
+    let r_sent_paid_reaction_count: Option<i32> = if r_flags & (1 << 21) != 0 { .Some(r.i32()?) } else { .None }
+    hemogram.tl.types.StoryItem { pinned: r_pinned, public: r_public, close_friends: r_close_friends, min: r_min, noforwards: r_noforwards, edited: r_edited, contacts: r_contacts, selected_contacts: r_selected_contacts, out: r_out, id: r_id, date: r_date, from_id: r_from_id, fwd_from: r_fwd_from, expire_date: r_expire_date, caption: r_caption, entities: r_entities, media: r_media, media_areas: r_media_areas, privacy: r_privacy, views: r_views, sent_reaction: r_sent_reaction, albums: r_albums, music: r_music, sent_paid_reaction_count: r_sent_paid_reaction_count,  }
 }
-pub fn hemogram.tl.types.StoryItem.id() -> u32 { 0x16A4B93C }
+pub fn hemogram.tl.types.StoryItem.id() -> u32 { 0x53A1F8F1 }
 /// `stories.allStoriesNotModified`
 pub struct hemogram.tl.types.stories.AllStoriesNotModified {
     pub state: str
@@ -28203,8 +28205,7 @@ pub struct hemogram.tl.types.StarsTransaction {
     pub transaction_url: Option<str> = .None
     pub bot_payload: Option<Vec<u8>> = .None
     pub msg_id: Option<i32> = .None
-    /// Serialized `hemogram.tl.enums.MessageMedia`.
-    pub extended_media: Option<Vec<hemogram.tl.Raw>> = .None
+    pub extended_media: Option<Vec<hemogram.tl.enums.MessageExtendedMedia>> = .None
     pub subscription_period: Option<i32> = .None
     pub giveaway_post_id: Option<i32> = .None
     /// Serialized `hemogram.tl.enums.StarGift`.
@@ -28217,9 +28218,10 @@ pub struct hemogram.tl.types.StarsTransaction {
     pub premium_gift_months: Option<i32> = .None
     pub ads_proceeds_from_date: Option<i32> = .None
     pub ads_proceeds_to_date: Option<i32> = .None
+    pub story_id: Option<i32> = .None
 }
 pub fn hemogram.tl.types.StarsTransaction.write(x: hemogram.tl.types.StarsTransaction, mut out: std.bytes.Bytes) {
-    out.push_u32_le(0x13659EB0)
+    out.push_u32_le(0x412C50F7)
     let w_flags: u32 = 0
     if x.refund { w_flags |= 1 << 3 }
     if x.pending { w_flags |= 1 << 4 }
@@ -28254,6 +28256,7 @@ pub fn hemogram.tl.types.StarsTransaction.write(x: hemogram.tl.types.StarsTransa
     if x.premium_gift_months is .Some(_) { w_flags |= 1 << 20 }
     if x.ads_proceeds_from_date is .Some(_) { w_flags |= 1 << 23 }
     if x.ads_proceeds_to_date is .Some(_) { w_flags |= 1 << 23 }
+    if x.story_id is .Some(_) { w_flags |= 1 << 30 }
     out.push_u32_le(w_flags)
     hemogram.tl.put_bytes(mut out, x.id)
     x.amount.write(mut out)
@@ -28266,7 +28269,7 @@ pub fn hemogram.tl.types.StarsTransaction.write(x: hemogram.tl.types.StarsTransa
     if x.transaction_url is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
     if x.bot_payload is .Some(v) { hemogram.tl.put_bytes(mut out, v) }
     if x.msg_id is .Some(v) { hemogram.tl.put_i32(mut out, v) }
-    if x.extended_media is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { out.push_bytes(e.data) } }
+    if x.extended_media is .Some(v) { hemogram.tl.put_vec_len(mut out, v.len()); for e in v { e.write(mut out) } }
     if x.subscription_period is .Some(v) { hemogram.tl.put_i32(mut out, v) }
     if x.giveaway_post_id is .Some(v) { hemogram.tl.put_i32(mut out, v) }
     if x.stargift is .Some(v) { out.push_bytes(v.data) }
@@ -28278,6 +28281,7 @@ pub fn hemogram.tl.types.StarsTransaction.write(x: hemogram.tl.types.StarsTransa
     if x.premium_gift_months is .Some(v) { hemogram.tl.put_i32(mut out, v) }
     if x.ads_proceeds_from_date is .Some(v) { hemogram.tl.put_i32(mut out, v) }
     if x.ads_proceeds_to_date is .Some(v) { hemogram.tl.put_i32(mut out, v) }
+    if x.story_id is .Some(v) { hemogram.tl.put_i32(mut out, v) }
 }
 pub fn hemogram.tl.types.StarsTransaction.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.StarsTransaction from {} fails { hemogram.tl.Bad } {
     let r_flags = r.u32()?
@@ -28306,7 +28310,7 @@ pub fn hemogram.tl.types.StarsTransaction.read(mut r: hemogram.tl.Reader) -> hem
     let r_transaction_url: Option<str> = if r_flags & (1 << 5) != 0 { .Some(r.str()?) } else { .None }
     let r_bot_payload: Option<Vec<u8>> = if r_flags & (1 << 7) != 0 { .Some(r.bytes()?) } else { .None }
     let r_msg_id: Option<i32> = if r_flags & (1 << 8) != 0 { .Some(r.i32()?) } else { .None }
-    let r_extended_media: Option<Vec<hemogram.tl.Raw>> = if r_flags & (1 << 9) != 0 { .Some({ let v: Vec<hemogram.tl.Raw> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.MessageMedia.read_raw(mut r)?) }; v }) } else { .None }
+    let r_extended_media: Option<Vec<hemogram.tl.enums.MessageExtendedMedia>> = if r_flags & (1 << 9) != 0 { .Some({ let v: Vec<hemogram.tl.enums.MessageExtendedMedia> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.MessageExtendedMedia.read(mut r)?) }; v }) } else { .None }
     let r_subscription_period: Option<i32> = if r_flags & (1 << 12) != 0 { .Some(r.i32()?) } else { .None }
     let r_giveaway_post_id: Option<i32> = if r_flags & (1 << 13) != 0 { .Some(r.i32()?) } else { .None }
     let r_stargift: Option<hemogram.tl.Raw> = if r_flags & (1 << 14) != 0 { .Some(hemogram.tl.enums.StarGift.read_raw(mut r)?) } else { .None }
@@ -28318,7 +28322,8 @@ pub fn hemogram.tl.types.StarsTransaction.read(mut r: hemogram.tl.Reader) -> hem
     let r_premium_gift_months: Option<i32> = if r_flags & (1 << 20) != 0 { .Some(r.i32()?) } else { .None }
     let r_ads_proceeds_from_date: Option<i32> = if r_flags & (1 << 23) != 0 { .Some(r.i32()?) } else { .None }
     let r_ads_proceeds_to_date: Option<i32> = if r_flags & (1 << 23) != 0 { .Some(r.i32()?) } else { .None }
-    hemogram.tl.types.StarsTransaction { refund: r_refund, pending: r_pending, failed: r_failed, gift: r_gift, reaction: r_reaction, stargift_upgrade: r_stargift_upgrade, business_transfer: r_business_transfer, stargift_resale: r_stargift_resale, posts_search: r_posts_search, stargift_prepaid_upgrade: r_stargift_prepaid_upgrade, stargift_drop_original_details: r_stargift_drop_original_details, phonegroup_message: r_phonegroup_message, stargift_auction_bid: r_stargift_auction_bid, offer: r_offer, id: r_id, amount: r_amount, date: r_date, peer: r_peer, title: r_title, description: r_description, photo: r_photo, transaction_date: r_transaction_date, transaction_url: r_transaction_url, bot_payload: r_bot_payload, msg_id: r_msg_id, extended_media: r_extended_media, subscription_period: r_subscription_period, giveaway_post_id: r_giveaway_post_id, stargift: r_stargift, floodskip_number: r_floodskip_number, starref_commission_permille: r_starref_commission_permille, starref_peer: r_starref_peer, starref_amount: r_starref_amount, paid_messages: r_paid_messages, premium_gift_months: r_premium_gift_months, ads_proceeds_from_date: r_ads_proceeds_from_date, ads_proceeds_to_date: r_ads_proceeds_to_date,  }
+    let r_story_id: Option<i32> = if r_flags & (1 << 30) != 0 { .Some(r.i32()?) } else { .None }
+    hemogram.tl.types.StarsTransaction { refund: r_refund, pending: r_pending, failed: r_failed, gift: r_gift, reaction: r_reaction, stargift_upgrade: r_stargift_upgrade, business_transfer: r_business_transfer, stargift_resale: r_stargift_resale, posts_search: r_posts_search, stargift_prepaid_upgrade: r_stargift_prepaid_upgrade, stargift_drop_original_details: r_stargift_drop_original_details, phonegroup_message: r_phonegroup_message, stargift_auction_bid: r_stargift_auction_bid, offer: r_offer, id: r_id, amount: r_amount, date: r_date, peer: r_peer, title: r_title, description: r_description, photo: r_photo, transaction_date: r_transaction_date, transaction_url: r_transaction_url, bot_payload: r_bot_payload, msg_id: r_msg_id, extended_media: r_extended_media, subscription_period: r_subscription_period, giveaway_post_id: r_giveaway_post_id, stargift: r_stargift, floodskip_number: r_floodskip_number, starref_commission_permille: r_starref_commission_permille, starref_peer: r_starref_peer, starref_amount: r_starref_amount, paid_messages: r_paid_messages, premium_gift_months: r_premium_gift_months, ads_proceeds_from_date: r_ads_proceeds_from_date, ads_proceeds_to_date: r_ads_proceeds_to_date, story_id: r_story_id,  }
 }
 /// `payments.starsStatus`
 pub struct hemogram.tl.types.payments.StarsStatus {
@@ -29650,6 +29655,7 @@ pub fn hemogram.tl.types.SavedStarGift.read(mut r: hemogram.tl.Reader) -> hemogr
 }
 /// `payments.savedStarGifts`
 pub struct hemogram.tl.types.payments.SavedStarGifts {
+    pub inexact: bool = false
     pub count: i32
     pub chat_notifications_enabled: Option<bool> = .None
     pub gifts: Vec<hemogram.tl.enums.SavedStarGift>
@@ -29660,6 +29666,7 @@ pub struct hemogram.tl.types.payments.SavedStarGifts {
 pub fn hemogram.tl.types.payments.SavedStarGifts.write(x: hemogram.tl.types.payments.SavedStarGifts, mut out: std.bytes.Bytes) {
     out.push_u32_le(0x95F389B1)
     let w_flags: u32 = 0
+    if x.inexact { w_flags |= 1 << 2 }
     if x.chat_notifications_enabled is .Some(_) { w_flags |= 1 << 1 }
     if x.next_offset is .Some(_) { w_flags |= 1 << 0 }
     out.push_u32_le(w_flags)
@@ -29672,13 +29679,14 @@ pub fn hemogram.tl.types.payments.SavedStarGifts.write(x: hemogram.tl.types.paym
 }
 pub fn hemogram.tl.types.payments.SavedStarGifts.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.payments.SavedStarGifts from {} fails { hemogram.tl.Bad } {
     let r_flags = r.u32()?
+    let r_inexact = r_flags & (1 << 2) != 0
     let r_count = r.i32()?
     let r_chat_notifications_enabled: Option<bool> = if r_flags & (1 << 1) != 0 { .Some(r.bool()?) } else { .None }
     let r_gifts = { let v: Vec<hemogram.tl.enums.SavedStarGift> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.SavedStarGift.read(mut r)?) }; v }
     let r_next_offset: Option<str> = if r_flags & (1 << 0) != 0 { .Some(r.str()?) } else { .None }
     let r_chats = { let v: Vec<hemogram.tl.enums.Chat> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.Chat.read(mut r)?) }; v }
     let r_users = { let v: Vec<hemogram.tl.enums.User> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.User.read(mut r)?) }; v }
-    hemogram.tl.types.payments.SavedStarGifts { count: r_count, chat_notifications_enabled: r_chat_notifications_enabled, gifts: r_gifts, next_offset: r_next_offset, chats: r_chats, users: r_users,  }
+    hemogram.tl.types.payments.SavedStarGifts { inexact: r_inexact, count: r_count, chat_notifications_enabled: r_chat_notifications_enabled, gifts: r_gifts, next_offset: r_next_offset, chats: r_chats, users: r_users,  }
 }
 /// `inputSavedStarGiftUser`
 @derive(Copy)
@@ -34452,6 +34460,36 @@ pub fn hemogram.tl.types.TranscriptionTimestamp.read(mut r: hemogram.tl.Reader) 
     let r_time_ms = r.i32()?
     hemogram.tl.types.TranscriptionTimestamp { offset: r_offset, time_ms: r_time_ms,  }
 }
+/// `updateDeleteMessagesUpTo`
+@derive(Copy)
+pub struct hemogram.tl.types.UpdateDeleteMessagesUpTo {
+    pub peer: hemogram.tl.enums.Peer
+    pub top_msg_id: Option<i32> = .None
+    pub max_id: i32
+    pub pts: i32
+    pub pts_count: i32
+}
+pub fn hemogram.tl.types.UpdateDeleteMessagesUpTo.write(x: hemogram.tl.types.UpdateDeleteMessagesUpTo, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xA1E909FC)
+    let w_flags: u32 = 0
+    if x.top_msg_id is .Some(_) { w_flags |= 1 << 0 }
+    out.push_u32_le(w_flags)
+    x.peer.write(mut out)
+    if x.top_msg_id is .Some(v) { hemogram.tl.put_i32(mut out, v) }
+    hemogram.tl.put_i32(mut out, x.max_id)
+    hemogram.tl.put_i32(mut out, x.pts)
+    hemogram.tl.put_i32(mut out, x.pts_count)
+}
+pub fn hemogram.tl.types.UpdateDeleteMessagesUpTo.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.UpdateDeleteMessagesUpTo from {} fails { hemogram.tl.Bad } {
+    let r_flags = r.u32()?
+    let r_peer = hemogram.tl.enums.Peer.read(mut r)?
+    let r_top_msg_id: Option<i32> = if r_flags & (1 << 0) != 0 { .Some(r.i32()?) } else { .None }
+    let r_max_id = r.i32()?
+    let r_pts = r.i32()?
+    let r_pts_count = r.i32()?
+    hemogram.tl.types.UpdateDeleteMessagesUpTo { peer: r_peer, top_msg_id: r_top_msg_id, max_id: r_max_id, pts: r_pts, pts_count: r_pts_count,  }
+}
+pub fn hemogram.tl.types.UpdateDeleteMessagesUpTo.id() -> u32 { 0xA1E909FC }
 /// `agentModel`
 pub struct hemogram.tl.types.AgentModel {
     pub effort_supported: bool = false
@@ -34616,6 +34654,87 @@ pub fn hemogram.tl.types.fragment.AssignUsernameResultWallet.read(mut r: hemogra
     let r_amount = r.i64()?
     hemogram.tl.types.fragment.AssignUsernameResultWallet { nft_address: r_nft_address, payload: r_payload, amount: r_amount,  }
 }
+/// `mapIndex`
+pub struct hemogram.tl.types.MapIndex {
+    pub index: hemogram.tl.enums.Document
+    pub style: hemogram.tl.enums.Document
+    pub glyphs: hemogram.tl.enums.Document
+}
+pub fn hemogram.tl.types.MapIndex.write(x: hemogram.tl.types.MapIndex, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x5D6F1E18)
+    x.index.write(mut out)
+    x.style.write(mut out)
+    x.glyphs.write(mut out)
+}
+pub fn hemogram.tl.types.MapIndex.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.MapIndex from {} fails { hemogram.tl.Bad } {
+    let r_index = hemogram.tl.enums.Document.read(mut r)?
+    let r_style = hemogram.tl.enums.Document.read(mut r)?
+    let r_glyphs = hemogram.tl.enums.Document.read(mut r)?
+    hemogram.tl.types.MapIndex { index: r_index, style: r_style, glyphs: r_glyphs,  }
+}
+/// `translationModel`
+pub struct hemogram.tl.types.TranslationModel {
+    pub lang: Vec<str>
+    pub file: hemogram.tl.enums.Document
+    pub input_file: Option<hemogram.tl.enums.Document> = .None
+    pub output_file: Option<hemogram.tl.enums.Document> = .None
+    pub version: i32
+}
+pub fn hemogram.tl.types.TranslationModel.write(x: hemogram.tl.types.TranslationModel, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xAED80331)
+    let w_flags: u32 = 0
+    if x.input_file is .Some(_) { w_flags |= 1 << 0 }
+    if x.output_file is .Some(_) { w_flags |= 1 << 1 }
+    out.push_u32_le(w_flags)
+    hemogram.tl.put_str_vec(mut out, x.lang)
+    x.file.write(mut out)
+    if x.input_file is .Some(v) { v.write(mut out) }
+    if x.output_file is .Some(v) { v.write(mut out) }
+    hemogram.tl.put_i32(mut out, x.version)
+}
+pub fn hemogram.tl.types.TranslationModel.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.TranslationModel from {} fails { hemogram.tl.Bad } {
+    let r_flags = r.u32()?
+    let r_lang = r.str_vec()?
+    let r_file = hemogram.tl.enums.Document.read(mut r)?
+    let r_input_file: Option<hemogram.tl.enums.Document> = if r_flags & (1 << 0) != 0 { .Some(hemogram.tl.enums.Document.read(mut r)?) } else { .None }
+    let r_output_file: Option<hemogram.tl.enums.Document> = if r_flags & (1 << 1) != 0 { .Some(hemogram.tl.enums.Document.read(mut r)?) } else { .None }
+    let r_version = r.i32()?
+    hemogram.tl.types.TranslationModel { lang: r_lang, file: r_file, input_file: r_input_file, output_file: r_output_file, version: r_version,  }
+}
+/// `inputInvoiceStory`
+pub struct hemogram.tl.types.InputInvoiceStory {
+    pub peer: hemogram.tl.enums.InputPeer
+    pub story_id: i32
+}
+pub fn hemogram.tl.types.InputInvoiceStory.write(x: hemogram.tl.types.InputInvoiceStory, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x07B87D61)
+    x.peer.write(mut out)
+    hemogram.tl.put_i32(mut out, x.story_id)
+}
+pub fn hemogram.tl.types.InputInvoiceStory.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.InputInvoiceStory from {} fails { hemogram.tl.Bad } {
+    let r_peer = hemogram.tl.enums.InputPeer.read(mut r)?
+    let r_story_id = r.i32()?
+    hemogram.tl.types.InputInvoiceStory { peer: r_peer, story_id: r_story_id,  }
+}
+/// `updateStoryExtendedMedia`
+pub struct hemogram.tl.types.UpdateStoryExtendedMedia {
+    pub peer: hemogram.tl.enums.Peer
+    pub story_id: i32
+    pub extended_media: Vec<hemogram.tl.enums.MessageExtendedMedia>
+}
+pub fn hemogram.tl.types.UpdateStoryExtendedMedia.write(x: hemogram.tl.types.UpdateStoryExtendedMedia, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xB6401092)
+    x.peer.write(mut out)
+    hemogram.tl.put_i32(mut out, x.story_id)
+    hemogram.tl.put_vec_len(mut out, x.extended_media.len()); for e in x.extended_media { e.write(mut out) }
+}
+pub fn hemogram.tl.types.UpdateStoryExtendedMedia.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.UpdateStoryExtendedMedia from {} fails { hemogram.tl.Bad } {
+    let r_peer = hemogram.tl.enums.Peer.read(mut r)?
+    let r_story_id = r.i32()?
+    let r_extended_media = { let v: Vec<hemogram.tl.enums.MessageExtendedMedia> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.MessageExtendedMedia.read(mut r)?) }; v }
+    hemogram.tl.types.UpdateStoryExtendedMedia { peer: r_peer, story_id: r_story_id, extended_media: r_extended_media,  }
+}
+pub fn hemogram.tl.types.UpdateStoryExtendedMedia.id() -> u32 { 0xB6401092 }
 /// `payments.unlistedStarGifts`
 pub struct hemogram.tl.types.payments.UnlistedStarGifts {
     pub count: i32
@@ -34808,4 +34927,110 @@ pub fn hemogram.tl.types.account.SimBindNonce.read(mut r: hemogram.tl.Reader) ->
     let r_nonce = r.str()?
     let r_expires = r.i32()?
     hemogram.tl.types.account.SimBindNonce { nonce: r_nonce, expires: r_expires,  }
+}
+/// `mask`
+pub struct hemogram.tl.types.Mask {
+    pub id: i64
+    pub access_hash: i64
+    pub slug: str
+    pub title: str
+    pub preview: hemogram.tl.enums.Document
+    pub variants: Vec<hemogram.tl.enums.MaskVariant>
+    pub hash: i64
+}
+pub fn hemogram.tl.types.Mask.write(x: hemogram.tl.types.Mask, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x768CA5E4)
+    hemogram.tl.put_i64(mut out, x.id)
+    hemogram.tl.put_i64(mut out, x.access_hash)
+    hemogram.tl.put_bytes(mut out, x.slug)
+    hemogram.tl.put_bytes(mut out, x.title)
+    x.preview.write(mut out)
+    hemogram.tl.put_vec_len(mut out, x.variants.len()); for e in x.variants { e.write(mut out) }
+    hemogram.tl.put_i64(mut out, x.hash)
+}
+pub fn hemogram.tl.types.Mask.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.Mask from {} fails { hemogram.tl.Bad } {
+    let r_id = r.i64()?
+    let r_access_hash = r.i64()?
+    let r_slug = r.str()?
+    let r_title = r.str()?
+    let r_preview = hemogram.tl.enums.Document.read(mut r)?
+    let r_variants = { let v: Vec<hemogram.tl.enums.MaskVariant> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.MaskVariant.read(mut r)?) }; v }
+    let r_hash = r.i64()?
+    hemogram.tl.types.Mask { id: r_id, access_hash: r_access_hash, slug: r_slug, title: r_title, preview: r_preview, variants: r_variants, hash: r_hash,  }
+}
+/// `maskVariant`
+pub struct hemogram.tl.types.MaskVariant {
+    pub id: i64
+    pub platform: str
+    pub document: hemogram.tl.enums.Document
+}
+pub fn hemogram.tl.types.MaskVariant.write(x: hemogram.tl.types.MaskVariant, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x653BCB25)
+    hemogram.tl.put_i64(mut out, x.id)
+    hemogram.tl.put_bytes(mut out, x.platform)
+    x.document.write(mut out)
+}
+pub fn hemogram.tl.types.MaskVariant.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.MaskVariant from {} fails { hemogram.tl.Bad } {
+    let r_id = r.i64()?
+    let r_platform = r.str()?
+    let r_document = hemogram.tl.enums.Document.read(mut r)?
+    hemogram.tl.types.MaskVariant { id: r_id, platform: r_platform, document: r_document,  }
+}
+/// `maskModel`
+pub struct hemogram.tl.types.MaskModel {
+    pub name: str
+    pub document: hemogram.tl.enums.Document
+}
+pub fn hemogram.tl.types.MaskModel.write(x: hemogram.tl.types.MaskModel, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x5D061899)
+    hemogram.tl.put_bytes(mut out, x.name)
+    x.document.write(mut out)
+}
+pub fn hemogram.tl.types.MaskModel.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.MaskModel from {} fails { hemogram.tl.Bad } {
+    let r_name = r.str()?
+    let r_document = hemogram.tl.enums.Document.read(mut r)?
+    hemogram.tl.types.MaskModel { name: r_name, document: r_document,  }
+}
+/// `inputMaskID`
+@derive(Copy)
+pub struct hemogram.tl.types.InputMaskID {
+    pub id: i64
+    pub access_hash: i64
+}
+pub fn hemogram.tl.types.InputMaskID.write(x: hemogram.tl.types.InputMaskID, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xC122B1D8)
+    hemogram.tl.put_i64(mut out, x.id)
+    hemogram.tl.put_i64(mut out, x.access_hash)
+}
+pub fn hemogram.tl.types.InputMaskID.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.InputMaskID from {} fails { hemogram.tl.Bad } {
+    let r_id = r.i64()?
+    let r_access_hash = r.i64()?
+    hemogram.tl.types.InputMaskID { id: r_id, access_hash: r_access_hash,  }
+}
+/// `inputMaskSlug`
+pub struct hemogram.tl.types.InputMaskSlug {
+    pub slug: str
+}
+pub fn hemogram.tl.types.InputMaskSlug.write(x: hemogram.tl.types.InputMaskSlug, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0xCB7F6415)
+    hemogram.tl.put_bytes(mut out, x.slug)
+}
+pub fn hemogram.tl.types.InputMaskSlug.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.InputMaskSlug from {} fails { hemogram.tl.Bad } {
+    let r_slug = r.str()?
+    hemogram.tl.types.InputMaskSlug { slug: r_slug,  }
+}
+/// `masks.masks`
+pub struct hemogram.tl.types.masks.Masks {
+    pub hash: i64
+    pub masks: Vec<hemogram.tl.enums.Mask>
+}
+pub fn hemogram.tl.types.masks.Masks.write(x: hemogram.tl.types.masks.Masks, mut out: std.bytes.Bytes) {
+    out.push_u32_le(0x98975CFC)
+    hemogram.tl.put_i64(mut out, x.hash)
+    hemogram.tl.put_vec_len(mut out, x.masks.len()); for e in x.masks { e.write(mut out) }
+}
+pub fn hemogram.tl.types.masks.Masks.read(mut r: hemogram.tl.Reader) -> hemogram.tl.types.masks.Masks from {} fails { hemogram.tl.Bad } {
+    let r_hash = r.i64()?
+    let r_masks = { let v: Vec<hemogram.tl.enums.Mask> = []; for _ in 0..r.vec_len()? { v.push(hemogram.tl.enums.Mask.read(mut r)?) }; v }
+    hemogram.tl.types.masks.Masks { hash: r_hash, masks: r_masks,  }
 }
