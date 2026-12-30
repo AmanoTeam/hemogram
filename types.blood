@@ -111,7 +111,7 @@ pub struct SendOptions {
     pub buttons: Vec<Vec<Button>> = []
 }
 
-fn SendOptions.markup(x: SendOptions) -> Option<hemogram.tl.enums.ReplyMarkup> from {} {
+priv fn inline_markup(x: SendOptions) -> Option<hemogram.tl.enums.ReplyMarkup> from {} {
     if x.buttons.len() == 0 { return .None }
     let rows: Vec<hemogram.tl.enums.KeyboardInlineButtonRow> = []
     for row in x.buttons {

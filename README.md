@@ -2,7 +2,7 @@
 
 An experimental Telegram client library (MTProto 2.0, API layer 240) written in
 [Blood](https://blood-lang.org), modelled on [grammers](https://codeberg.org/Lonami/grammers).
-Built with Blood 0.0.26. It has no dependencies beyond Blood's standard library.
+Built with Blood 0.0.27. It has no dependencies beyond Blood's standard library.
 
 **Do not trust it with an account you care about.** The cryptography is unaudited, and the AES
 implementation uses lookup tables, so it is not constant-time.

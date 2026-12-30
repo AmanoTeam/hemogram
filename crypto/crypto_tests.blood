@@ -56,11 +56,11 @@ test "opening a server message" {
 test "a tampered message is refused" {
     let packet = hex(SERVER_PACKET)
     packet[60] ^= 1
-    assert (try decrypt_message(hex(SERVER_KEY), packet, .Server)) is .Err(DecryptError.WrongMsgKey)
+    assert (try decrypt_message(hex(SERVER_KEY), packet, .Server)) is .Err(.WrongMsgKey)
     packet[0] ^= 1
-    assert (try decrypt_message(hex(SERVER_KEY), packet, .Server)) is .Err(DecryptError.WrongAuthKey)
+    assert (try decrypt_message(hex(SERVER_KEY), packet, .Server)) is .Err(.WrongAuthKey)
     packet.truncate(50)
-    assert (try decrypt_message(hex(SERVER_KEY), packet, .Server)) is .Err(DecryptError.BadLength)
+    assert (try decrypt_message(hex(SERVER_KEY), packet, .Server)) is .Err(.BadLength)
 }
 
 test "keys from nonces" {

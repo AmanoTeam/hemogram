@@ -59,9 +59,9 @@ pub fn Error.rpc_value(e: Error, prefix: str) -> Option<i32> {
 /// Whether a new connection may fix it. -404 means the server forgot our key, which stays so.
 pub fn Error.is_temporary(e: Error) -> bool {
     match e {
-        .Io { .. } => true
+        .Io => true
         .Closed { code } => code != -404
-        .Protocol { .. } => true
+        .Protocol => true
         _ => false
     }
 }
@@ -69,5 +69,5 @@ pub fn Error.is_temporary(e: Error) -> bool {
 pub fn Error.is_rpc(e: Error, name: str) -> bool { e is .Rpc { name: got, .. } && got == name }
 
 priv fn random_bytes(n: u64) -> Vec<u8> needs { std.sys.Random } fails { Error } {
-    std.sys.Random.bytes(n) ?? { fail Error.NoRandom }
+    std.sys.Random.bytes(n) ?? { fail .NoRandom }
 }

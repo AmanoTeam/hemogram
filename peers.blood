@@ -22,13 +22,13 @@ pub fn Peers.new(key: std.crypto.SipKey) -> Peers {
 }
 
 /// Starts from the hashes in a session file.
-fn Peers.restore(known: Vec<(i64, i64)>, key: std.crypto.SipKey) -> Peers {
+priv fn restore_peers(known: Vec<(i64, i64)>, key: std.crypto.SipKey) -> Peers {
     let p = Peers.new(key)
     for k in known { p.hashes.insert(k.0, k.1) }
     p
 }
 
-fn Peers.known(p: Peers) -> Vec<(i64, i64)> {
+priv fn known_hashes(p: Peers) -> Vec<(i64, i64)> {
     let out: Vec<(i64, i64)> = []
     p.hashes.for_each { id, hash => out.push((id, hash)) }
     out

@@ -62,10 +62,10 @@ pub fn Login.load(path: str) -> Option<Login> from {} needs { std.sys.Fs } fails
     let bytes = std.sys.Fs.read(path) catch {
         std.sys.IoError { kind, .. } => {
             if kind is .NotFound { return .None }
-            fail Error.Io { kind }
+            fail .Io { kind }
         }
     }
-    let login = Login.from_bytes(bytes) ?? { fail Error.BadSession { path: path.clone() } }
+    let login = Login.from_bytes(bytes) ?? { fail .BadSession { path: path.clone() } }
     .Some(login)
 }
 
@@ -80,6 +80,6 @@ pub fn Login.save(l: Login, path: str) needs { std.sys.Fs } fails { Error } {
         }
         file.commit_durable(.Stable)?
     } catch {
-        std.sys.IoError { kind, .. } => fail Error.Io { kind }
+        std.sys.IoError { kind, .. } => fail .Io { kind }
     }
 }

@@ -4,8 +4,8 @@ namespace tlgen
 
 /// Types whose fields are stored as `hemogram.tl.Raw`; see `hemogram.tl.Raw` for why. This set leaves no cycles and
 /// keeps every type within `MAX_DEPTH`; `depth_problem` checks that after each schema update.
-const LAZY: [str; 10] = ["InputMedia", "JSONValue", "MessageAction", "MessageMedia", "PageBlock", "StarGift", "StoryItem", "Update", "VideoMessageDisplayMetadata", "WebPage"]
-const MAX_DEPTH: u64 = 11
+priv const LAZY: [str; 10] = ["InputMedia", "JSONValue", "MessageAction", "MessageMedia", "PageBlock", "StarGift", "StoryItem", "Update", "VideoMessageDisplayMetadata", "WebPage"]
+priv const MAX_DEPTH: u64 = 11
 
 /// The element type of `Vector<T>`.
 priv fn element(ty: str) -> Option<str> {
@@ -13,7 +13,7 @@ priv fn element(ty: str) -> Option<str> {
 }
 
 /// How each primitive is spelled: TL name, Blood type, and the suffix of its reader and writer.
-const PRIMS: [(str, str, str); 7] = [
+priv const PRIMS: [(str, str, str); 7] = [
     ("int", "i32", "i32"), ("long", "i64", "i64"), ("double", "f64", "f64"), ("string", "str", "str"),
     ("bytes", "Vec<u8>", "bytes"), ("int128", "[u8; 16]", "i128"), ("int256", "[u8; 32]", "i256"),
 ]
@@ -27,11 +27,11 @@ priv fn prim(ty: str) -> Option<(str, str)> {
 priv fn is_raw(ty: str, lazy: bool) -> bool { ty == "!X" || ty == "X" || (lazy && has(LAZY, ty)) }
 
 /// Larger structs move instead of copying; this is the limit `blood lint` suggests.
-const MAX_COPY: u64 = 64
+priv const MAX_COPY: u64 = 64
 
 /// Size and alignment in bytes.
 @derive(Copy)
-struct Layout { size: u64, align: u64 }
+priv struct Layout { size: u64, align: u64 }
 
 priv fn round_up(n: u64, align: u64) -> u64 { (n + align - 1) / align * align }
 

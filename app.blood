@@ -40,7 +40,7 @@ pub fn start(name: str, config: Config = Config {}) -> Client needs { Online } f
     if o.api_hash.is_empty() { o.api_hash = std.sys.Env.var("TG_API_HASH") ?? "" }
     if o.bot_token.is_empty() { o.bot_token = std.sys.Env.var("TG_BOT_TOKEN") ?? "" }
     if o.api_id == 0 || o.api_hash.is_empty() {
-        fail Error.Config { what: "set api_id and api_hash, or TG_API_ID and TG_API_HASH; get them at https://my.telegram.org" }
+        fail .Config { what: "set api_id and api_hash, or TG_API_ID and TG_API_HASH; get them at https://my.telegram.org" }
     }
     let path = "$name.session"
     let c = Client.connect(o, Login.load(path)?)?
@@ -74,7 +74,7 @@ priv fn ask(question: str, mut typed: std.bytes.Bytes) -> str from {} needs { st
             return text[0..end].trim().clone()
         }
         let n = std.sys.Stdio.read_in(mut typed) ?? 0
-        if n == 0 { fail Error.Config { what: "sign-in needs a terminal or a bot token" } }
+        if n == 0 { fail .Config { what: "sign-in needs a terminal or a bot token" } }
     }
     ""
 }
@@ -86,11 +86,11 @@ priv fn Client.sign_in_on_terminal(mut c: Client) needs { Online } fails { Error
     let code = ask("Code: ", mut typed)?
     let step = c.sign_in(phone, hash, code)?
     if step is .PasswordNeeded(hint) {
-        let secret = std.sys.Tty.prompt_no_echo("Password (hint: $hint): ", 256) ?? { fail Error.Config { what: "cannot read a password here" } }
+        let secret = std.sys.Tty.prompt_no_echo("Password (hint: $hint): ", 256) ?? { fail .Config { what: "cannot read a password here" } }
         let password = std.text.from_utf8_lossy(secret)
         step = c.check_password(password)?
     }
-    if step is .NotRegistered { fail Error.Config { what: "that number has no Telegram account" } }
+    if step is .NotRegistered { fail .Config { what: "that number has no Telegram account" } }
 }
 
 /// Saves the session and disconnects.
@@ -159,7 +159,7 @@ pub fn Client.next_event(mut c: Client) -> Event from {} needs { Online } fails 
             }
         }
     }
-    c.events.pop_front() ?? Event.Deleted { chat: 0, ids: [] }
+    c.events.pop_front() ?? .Deleted { chat: 0, ids: [] }
 }
 
 /// Waits for the next new message, dropping other events.
@@ -168,7 +168,7 @@ pub fn Client.next_message(mut c: Client) -> Message from {} needs { Online } fa
         let event = c.next_event()?
         if move event is .Message(m) { return m }
     }
-    fail Error.Closed { code: 0 }
+    fail .Closed { code: 0 }
 }
 
 /// The account that is signed in.
@@ -176,7 +176,7 @@ pub fn Client.get_me(mut c: Client) -> User from {} needs { Network } fails { Er
     let users = hemogram.tl.fns.users.GetUsers { id: [.Self_] }.send(mut c)?
     c.peers.learn_users(users)
     if users.len() > 0 && users[0] is .User(u) { return friendly_user(u) }
-    fail Error.Protocol { what: "the server does not know who we are" }
+    fail .Protocol { what: "the server does not know who we are" }
 }
 
 /// Looks up anyone a message can be sent to.
@@ -193,7 +193,7 @@ priv fn Client.resolve_id(c: Client, id: i64) -> hemogram.tl.enums.InputPeer fro
     if c.peers.input(id) is .Some(p) { return p.clone() }
     // Bots may leave the hash out for anyone who has talked to them.
     if c.login.bot { return input_with(id, 0) }
-    fail Error.UnknownPeer { who: "$id" }
+    fail .UnknownPeer { who: "$id" }
 }
 
 priv fn Client.resolve_name(mut c: Client, name: str) -> hemogram.tl.enums.InputPeer from {} needs { Network } fails { Error } {
@@ -223,7 +223,7 @@ priv fn Client.post_message(mut c: Client, peer: hemogram.tl.enums.InputPeer, te
         reply_to: reply,
         silent: options.silent,
         no_webpage: options.no_preview,
-        reply_markup: options.markup(),
+        reply_markup: inline_markup(options),
     }.send(mut c)?
     c.sent_message(sent, peer, text)?
 }
@@ -249,7 +249,7 @@ priv fn Client.sent_message(mut c: Client, answer: hemogram.tl.enums.Updates, pe
             _ => {}
         }
     }
-    fail Error.Protocol { what: "the server did not say what it sent" }
+    fail .Protocol { what: "the server did not say what it sent" }
 }
 
 /// Answers a message in its chat, quoting it. Returns nothing so it can end a handler; to keep the
@@ -265,7 +265,7 @@ pub fn Client.reply(mut c: Client, m: Message, text: str, options: SendOptions =
 pub fn Client.edit(mut c: Client, m: Message, text: str, options: SendOptions = SendOptions {}) needs { Network } fails { Error } {
     let peer = c.resolve_id(m.chat.id)?
     let _ = hemogram.tl.fns.messages.EditMessage {
-        peer, id: m.id, message: .Some(text.clone()), no_webpage: options.no_preview, reply_markup: options.markup(),
+        peer, id: m.id, message: .Some(text.clone()), no_webpage: options.no_preview, reply_markup: inline_markup(options),
     }.send(mut c)?
 }
 

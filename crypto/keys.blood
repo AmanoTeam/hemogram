@@ -75,13 +75,13 @@ priv fn encrypt_message(auth_key: [u8], move plain: Vec<u8>, side: Side) -> Vec<
 
 /// Opens a sealed message and checks that nobody tampered with it.
 priv fn decrypt_message(auth_key: [u8], packet: [u8], side: Side) -> Vec<u8> fails { DecryptError } {
-    if packet.len() < 40 || (packet.len() - 24) % 16 != 0 { fail DecryptError.BadLength }
-    if !std.bytes.eq(packet[0..8], auth_key_id(auth_key)) { fail DecryptError.WrongAuthKey }
+    if packet.len() < 40 || (packet.len() - 24) % 16 != 0 { fail .BadLength }
+    if !std.bytes.eq(packet[0..8], auth_key_id(auth_key)) { fail .WrongAuthKey }
     let msg_key = packet[8..24]
     let k = message_keys(auth_key, msg_key, side)
     let plain = std.slice.to_vec(packet[24..])
     ige_decrypt(mut plain, k.key, k.iv)
-    if !std.crypto.ct_eq(msg_key, msg_key_of(auth_key, plain, side)) { fail DecryptError.WrongMsgKey }
+    if !std.crypto.ct_eq(msg_key, msg_key_of(auth_key, plain, side)) { fail .WrongMsgKey }
     plain
 }
 

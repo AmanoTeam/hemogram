@@ -3,7 +3,7 @@
 ///     TG_API_ID=... TG_API_HASH=... TG_BOT_TOKEN=... blood run hemogram.examples.echo_bot.main
 namespace hemogram.examples.echo_bot
 
-layer Echo: hemogram.Handlers needs { hemogram.Online } {
+priv layer Echo: hemogram.Handlers needs { hemogram.Online } {
     fn on_message(mut app: hemogram.Client, m: hemogram.Message) fails { hemogram.Error } {
         if m.outgoing || !m.is_private() { return }
         if m.is_command("start") {

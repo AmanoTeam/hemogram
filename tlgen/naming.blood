@@ -2,7 +2,7 @@
 namespace tlgen
 
 /// Field names Blood reserves; they get a trailing underscore.
-const RESERVED: [str; 31] = ["if", "else", "match", "self", "test", "for", "let", "mut", "struct", "move", "enum", "fn", "provide", "const", "break", "continue", "while", "return", "loop", "defer", "is", "requires", "true", "false", "ensures", "namespace", "priv", "try", "region", "recur", "errdefer"]
+priv const RESERVED: [str; 31] = ["if", "else", "match", "self", "test", "for", "let", "mut", "struct", "move", "enum", "fn", "provide", "const", "break", "continue", "while", "return", "loop", "defer", "is", "requires", "true", "false", "ensures", "namespace", "priv", "try", "region", "recur", "errdefer"]
 
 /// `inputPeerSelf` -> `InputPeerSelf`, `req_DH_params` -> `ReqDHParams`; keeps no namespace.
 pub fn pascal(name: str) -> str {

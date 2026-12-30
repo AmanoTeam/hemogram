@@ -71,15 +71,15 @@ pub fn dc_address(dc: i32, test_servers: bool) -> Option<std.sys.SocketAddr> {
 }
 
 priv fn dial(dc: i32, test_servers: bool) -> Conn needs { std.sys.Net, std.sys.Poll } fails { Error } {
-    let addr = dc_address(dc, test_servers) ?? { fail Error.Handshake { what: "no address for data center $dc" } }
-    Conn.open(addr)?
+    let addr = dc_address(dc, test_servers) ?? { fail .Handshake { what: "no address for data center $dc" } }
+    open_conn(addr)?
 }
 
 /// Sends one unencrypted request and waits for the answer.
 priv fn exchange(mut c: Conn, body: [u8], msg_id: i64, deadline: u64) -> Vec<u8> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
-    c.send(plain_message(msg_id, body))?
-    let packet = c.recv(deadline)? ?? { fail Error.Io { kind: .TimedOut } }
-    open_plain(packet) catch { HandshakeError { what } => fail Error.Handshake { what } }
+    send_packet(mut c, plain_message(msg_id, body))?
+    let packet = recv_packet(mut c, deadline)? ?? { fail .Io { kind: .TimedOut } }
+    open_plain(packet) catch { HandshakeError { what } => fail .Handshake { what } }
 }
 
 /// Creates a new authorization key over `c`.
@@ -96,7 +96,7 @@ priv fn create_key(mut c: Conn, timeout_s: u64) -> AuthKey from {} needs { Netwo
         let (ask3, s3) = s2.next(reply2, r3, std.sys.Clock.wall().ns / 1_000_000_000)?
         s3.finish(exchange(mut c, ask3, base_id + 8, deadline)?)?
     } catch {
-        HandshakeError { what } => fail Error.Handshake { what }
+        HandshakeError { what } => fail .Handshake { what }
         _ => ?
     }
 }
@@ -115,23 +115,23 @@ priv fn new_session(l: Login) -> Session needs { std.sys.Random } fails { Error 
 pub fn Client.connect(move config: Config, move login: Option<Login>) -> Client needs { Network } fails { Error } {
     let dc = if login is .Some(l) { l.dc } else { config.dc }
     let test_ = if login is .Some(l) { l.test_servers } else { config.test_servers }
-    let names_key = std.crypto.SipKey.random() ?? { fail Error.NoRandom }
+    let names_key = std.crypto.SipKey.random() ?? { fail .NoRandom }
     let conn = dial(dc, test_)?
-    errdefer conn.close()
+    errdefer close_conn(move conn)
     let l = if move login is .Some(l) { l } else { new_login(mut conn, dc, test_, config.timeout_s)? }
     let session = new_session(l)?
-    let peers = Peers.restore(l.peers, names_key)
+    let peers = restore_peers(l.peers, names_key)
     Client { conn: move conn, session, login: l, config, peers }
 }
 
 pub fn Client.close(move c: Client) needs { std.sys.Net, std.sys.Poll } {
     let Client { conn, session: _, login: _, config: _, introduced: _, updates: _, last_sent_ns: _, peers: _, me: _, events: _, broken: _, path: _, saved_ns: _ } = move c
-    conn.close()
+    close_conn(move conn)
 }
 
 /// What to save so the next run can skip signing in.
 pub fn Client.login(c: Client) -> Login from {} {
-    Login { salt: c.session.salt, time_offset: c.session.time_offset, peers: c.peers.known(), ..c.login.clone() }
+    Login { salt: c.session.salt, time_offset: c.session.time_offset, peers: known_hashes(c.peers), ..c.login.clone() }
 }
 
 pub fn Client.user_id(c: Client) -> i64 { c.login.user_id }
@@ -142,7 +142,7 @@ pub fn Client.reconnect(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sy
     let session = new_session(login)?
     let fresh = dial(login.dc, login.test_servers)?
     let old = std.mem.replace(mut c.conn, move fresh)
-    old.close()
+    close_conn(move old)
     c.session = session
     c.introduced = false
     c.broken = false
@@ -151,11 +151,11 @@ pub fn Client.reconnect(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sy
 /// Moves to another data center with a new key. Used while signing in, before the key matters.
 priv fn migrate(mut c: Client, dc: i32) needs { Network } fails { Error } {
     let fresh = dial(dc, c.login.test_servers)?
-    errdefer fresh.close()
+    errdefer close_conn(move fresh)
     let login = new_login(mut fresh, dc, c.login.test_servers, c.config.timeout_s)?
     let session = new_session(login)?
     let old = std.mem.replace(mut c.conn, move fresh)
-    old.close()
+    close_conn(move old)
     c.login = login
     c.session = session
     c.introduced = false
@@ -183,7 +183,7 @@ priv fn introduce(o: Config, body: [u8]) -> Vec<u8> {
 /// Packs and sends `body` (or only acknowledgements, if it is empty), returning its message id.
 priv fn Client.post(mut c: Client, body: [u8]) -> i64 needs { std.sys.Net, std.sys.Clock, std.sys.Random } fails { Error } {
     let (id, packet) = c.session.pack(body, random_bytes(32)?, std.sys.Clock.wall().ns)
-    c.conn.send(packet)?
+    send_packet(mut c.conn, packet)?
     c.last_sent_ns = std.sys.Clock.now()
     id
 }
@@ -191,9 +191,9 @@ priv fn Client.post(mut c: Client, body: [u8]) -> i64 needs { std.sys.Net, std.s
 /// Waits for one packet and queues the updates in it; the other events are returned.
 /// `.None` at the deadline.
 priv fn Client.poll(mut c: Client, deadline: u64) -> Option<Vec<Session.Event>> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
-    let packet = c.conn.recv(deadline)? ?? { return .None }
+    let packet = recv_packet(mut c.conn, deadline)? ?? { return .None }
     let events = c.session.open(packet, std.sys.Clock.wall().ns) catch {
-        Violation { what } => fail Error.Protocol { what }
+        Violation { what } => fail .Protocol { what }
     }
     let rest: Vec<Session.Event> = []
     for e in move events {
@@ -233,7 +233,7 @@ priv fn Client.call_once(mut c: Client, body: [u8]) -> Vec<u8> from {} needs { N
     let id = c.post(wrapped)?
     let resends: u64 = 0
     while true {
-        let events = c.poll(deadline)? ?? { fail Error.Io { kind: .TimedOut } }
+        let events = c.poll(deadline)? ?? { fail .Io { kind: .TimedOut } }
         for e in move events {
             match move e {
                 .Result { id: of, body: answer } => {
@@ -243,12 +243,12 @@ priv fn Client.call_once(mut c: Client, body: [u8]) -> Vec<u8> from {} needs { N
                     }
                 }
                 .Failed { id: of, code, name } => {
-                    if of == id { fail Error.Rpc { code, name } }
+                    if of == id { fail .Rpc { code, name } }
                 }
                 .Resend(of) => {
                     if of == id {
                         resends += 1
-                        if resends > MAX_RESENDS { fail Error.Protocol { what: "the server keeps rejecting our messages" } }
+                        if resends > MAX_RESENDS { fail .Protocol { what: "the server keeps rejecting our messages" } }
                         id = c.post(wrapped)?
                     }
                 }
@@ -268,12 +268,12 @@ pub fn Client.ping(mut c: Client) -> u64 needs { Network } fails { Error } {
     let id = c.post(body)?
     let resends: u64 = 0
     while true {
-        let events = c.poll(began + c.config.timeout_s * NS)? ?? { fail Error.Io { kind: .TimedOut } }
+        let events = c.poll(began + c.config.timeout_s * NS)? ?? { fail .Io { kind: .TimedOut } }
         for e in events {
             if e is .Result { id: of, .. } && of == id { return std.sys.Clock.now() - began }
             if e is .Resend(of) && of == id {
                 resends += 1
-                if resends > MAX_RESENDS { fail Error.Protocol { what: "the server keeps rejecting our messages" } }
+                if resends > MAX_RESENDS { fail .Protocol { what: "the server keeps rejecting our messages" } }
                 id = c.post(body)?
             }
         }

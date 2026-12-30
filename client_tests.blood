@@ -11,7 +11,7 @@ test "a login survives the disk" {
         assert Login.load("/a.session")? is .Some(l) && l == sample()
         sample().save("/a.session")?
         std.sys.write_text("/b.session", "nonsense")?
-        assert (try Login.load("/b.session")) is .Err(Error.BadSession { path: _ })
+        assert (try Login.load("/b.session")) is .Err(.BadSession { path: _ })
     }
 }
 
@@ -45,7 +45,7 @@ test "peers need an access hash" {
     // Basic groups have none.
     assert p.input(-7) is .Some(.Chat(c)) && c.chat_id == 7
     assert p.names.get_cloned("ana") is .Some(5)
-    let again = Peers.restore(p.known(), names_key())
+    let again = restore_peers(known_hashes(p), names_key())
     assert again.input(5) is .Some(.User(u)) && u.access_hash == 99
     assert again.user(5).first_name == "" && again.user(5).id == 5
 }
@@ -81,7 +81,7 @@ test "commands addressed to a bot by name" {
 }
 
 test "buttons become an inline keyboard" {
-    assert SendOptions {}.markup() is .None
+    assert inline_markup(SendOptions {}) is .None
     let x = SendOptions { buttons: [[.Callback { text: "Yes", data: "y" }, .Url { text: "Site", url: "https://example.com" }]] }
-    assert x.markup() is .Some(.ReplyInlineMarkup(k)) && k.rows.len() == 1
+    assert inline_markup(x) is .Some(.ReplyInlineMarkup(k)) && k.rows.len() == 1
 }

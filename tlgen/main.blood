@@ -6,7 +6,7 @@
 /// method a struct in `hemogram.tl.fns`, all with `read` and `write`.
 namespace tlgen
 
-pub struct Output { types: std.bytes.Bytes, enums: std.bytes.Bytes, fns: std.bytes.Bytes, shapes: std.bytes.Bytes }
+pub struct Output { pub types: std.bytes.Bytes, pub enums: std.bytes.Bytes, pub fns: std.bytes.Bytes, pub shapes: std.bytes.Bytes }
 
 /// Compiles the two schemas. MTProto's own methods get no `send`: they are not RPC calls.
 pub fn generate(mtproto: str, api: str) -> Output fails { SyntaxError } {

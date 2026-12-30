@@ -2,25 +2,25 @@
 namespace tlgen
 
 /// The MTProto schema has bare types and TLS padding templates that no message we handle uses.
-const SKIPPED: [str; 12] = ["get_future_salts", "future_salt", "future_salts", "ipPort", "ipPortSecret", "accessPointRule", "help.configSimple", "vector", "int128", "int256", "boolTrue", "boolFalse"]
+priv const SKIPPED: [str; 12] = ["get_future_salts", "future_salt", "future_salts", "ipPort", "ipPortSecret", "accessPointRule", "help.configSimple", "vector", "int128", "int256", "boolTrue", "boolFalse"]
 
 pub struct Field {
-    name: str
-    ty: str
+    pub name: str
+    pub ty: str
     /// The flags field and bit this one depends on.
-    flag: Option<(str, u32)>
+    pub flag: Option<(str, u32)>
 }
 
 pub struct Def {
     /// `messages.sendMessage`.
-    name: str
-    id: u32
-    fields: Vec<Field>
-    result: str
-    function: bool
+    pub name: str
+    pub id: u32
+    pub fields: Vec<Field>
+    pub result: str
+    pub function: bool
 }
 
-pub struct SyntaxError { line: u64, text: str }
+pub struct SyntaxError { pub line: u64, pub text: str }
 
 /// Parses one schema, adding to `defs`.
 pub fn parse(source: str, mut defs: Vec<Def>) fails { SyntaxError } {

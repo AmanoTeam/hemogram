@@ -24,7 +24,7 @@ pub fn Client.send_code(mut c: Client, phone: str) -> str from {} needs { Networ
         }
     }
     if sent is .SentCode(s) { return s.phone_code_hash.clone() }
-    fail Error.Rpc { code: 400, name: "UNSUPPORTED_SENT_CODE" }
+    fail .Rpc { code: 400, name: "UNSUPPORTED_SENT_CODE" }
 }
 
 /// The data center an account lives in, when the server says it is not this one.
@@ -63,13 +63,13 @@ pub fn Client.sign_in(mut c: Client, phone: str, code_hash: str, code: str) -> S
 /// machine; the server gets a proof that we know it.
 pub fn Client.check_password(mut c: Client, password: str) -> SignIn from {} needs { Network } fails { Error } {
     let .Password(p) = hemogram.tl.fns.account.GetPassword {}.send(mut c)?
-    let algo = p.current_algo ?? { fail Error.Rpc { code: 400, name: "PASSWORD_EMPTY" } }
+    let algo = p.current_algo ?? { fail .Rpc { code: 400, name: "PASSWORD_EMPTY" } }
     let .SHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow(k) = algo else {
-        fail Error.Handshake { what: "unknown password algorithm" }
+        fail .Handshake { what: "unknown password algorithm" }
     }
     let g_b = p.srp_B ?? []
     if !known_group(k.p, k.g) || !in_safe_range(g_b, k.p) {
-        fail Error.Handshake { what: "unsafe password parameters" }
+        fail .Handshake { what: "unsafe password parameters" }
     }
     let proof = srp_proof(password, k.salt1, k.salt2, k.g, k.p, g_b, random_bytes(256)?)
     let check = hemogram.tl.types.InputCheckPasswordSRP { srp_id: p.srp_id ?? 0, A: proof.g_a.clone(), M1: proof.m1.clone() }
@@ -92,5 +92,5 @@ pub fn Client.sign_in_bot(mut c: Client, token: str) -> i64 needs { Network } fa
         }
     }
     if c.signed_in(a) is .Done(id) { return id }
-    fail Error.Rpc { code: 400, name: "BOT_NOT_REGISTERED" }
+    fail .Rpc { code: 400, name: "BOT_NOT_REGISTERED" }
 }
