@@ -62,11 +62,7 @@ pub fn AwaitPq.next(s: AwaitPq, reply: [u8], random: [u8]) -> (Vec<u8>, AwaitDhP
     let n = std.bytes.load_u64_be(pq.pq, 0)
     let (p, q) = factorize(n) ?? { fail HandshakeError { what: "pq does not factor" } }
 
-    let chosen: Option<i64> = .None
-    for fp in pq.server_public_key_fingerprints {
-        if chosen is .None && server_key(fp) is .Some(_) { chosen = .Some(fp) }
-    }
-    let fingerprint = chosen ?? { fail HandshakeError { what: "the server offered no key we trust" } }
+    let fingerprint = pq.server_public_key_fingerprints.find { fp => server_key(fp) is .Some(_) } ?? { fail HandshakeError { what: "the server offered no key we trust" } }
     let modulus = server_key(fingerprint) ?? []
 
     let new_nonce = std.slice.to_vec(random[0..32])

@@ -15,7 +15,7 @@ pub struct Bad {
 
 /// A value kept in serialized form and decoded on request: `hemogram.tl.enums.X.from_raw(raw)`.
 ///
-/// Telegram's types nest deeply and refer to each other in circles, which Blood 0.0.26 cannot
+/// Telegram's types nest deeply and refer to each other in circles, which Blood 0.0.30 cannot
 /// classify (values stop being droppable about 14 types deep). Fields of the few types that close
 /// those circles are stored this way. It also means nobody pays, in time or in binary size, to decode
 /// what they ignore: [[skip]] finds the end of a value without decoding it.

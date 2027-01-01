@@ -28,11 +28,7 @@ priv fn restore_peers(known: Vec<(i64, i64)>, key: std.crypto.SipKey) -> Peers {
     p
 }
 
-priv fn known_hashes(p: Peers) -> Vec<(i64, i64)> {
-    let out: Vec<(i64, i64)> = []
-    p.hashes.for_each { id, hash => out.push((id, hash)) }
-    out
-}
+priv fn known_hashes(p: Peers) -> Vec<(i64, i64)> { p.hashes.entries() }
 
 pub fn marked_id(p: hemogram.tl.enums.Peer) -> i64 {
     match p {

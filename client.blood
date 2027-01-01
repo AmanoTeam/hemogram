@@ -72,13 +72,13 @@ pub fn dc_address(dc: i32, test_servers: bool) -> Option<std.sys.SocketAddr> {
 
 priv fn dial(dc: i32, test_servers: bool) -> Conn needs { std.sys.Net, std.sys.Poll } fails { Error } {
     let addr = dc_address(dc, test_servers) ?? { fail .Handshake { what: "no address for data center $dc" } }
-    open_conn(addr)?
+    Conn.open(addr)?
 }
 
 /// Sends one unencrypted request and waits for the answer.
 priv fn exchange(mut c: Conn, body: [u8], msg_id: i64, deadline: u64) -> Vec<u8> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
-    send_packet(mut c, plain_message(msg_id, body))?
-    let packet = recv_packet(mut c, deadline)? ?? { fail .Io { kind: .TimedOut } }
+    c.send(plain_message(msg_id, body))?
+    let packet = c.recv(deadline)? ?? { fail .Io { kind: .TimedOut } }
     open_plain(packet) catch { HandshakeError { what } => fail .Handshake { what } }
 }
 
@@ -117,7 +117,7 @@ pub fn Client.connect(move config: Config, move login: Option<Login>) -> Client 
     let test_ = if login is .Some(l) { l.test_servers } else { config.test_servers }
     let names_key = std.crypto.SipKey.random() ?? { fail .NoRandom }
     let conn = dial(dc, test_)?
-    errdefer close_conn(move conn)
+    errdefer conn.close()
     let l = if move login is .Some(l) { l } else { new_login(mut conn, dc, test_, config.timeout_s)? }
     let session = new_session(l)?
     let peers = restore_peers(l.peers, names_key)
@@ -126,7 +126,7 @@ pub fn Client.connect(move config: Config, move login: Option<Login>) -> Client 
 
 pub fn Client.close(move c: Client) needs { std.sys.Net, std.sys.Poll } {
     let Client { conn, session: _, login: _, config: _, introduced: _, updates: _, last_sent_ns: _, peers: _, me: _, events: _, broken: _, path: _, saved_ns: _ } = move c
-    close_conn(move conn)
+    conn.close()
 }
 
 /// What to save so the next run can skip signing in.
@@ -142,7 +142,7 @@ pub fn Client.reconnect(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sy
     let session = new_session(login)?
     let fresh = dial(login.dc, login.test_servers)?
     let old = std.mem.replace(mut c.conn, move fresh)
-    close_conn(move old)
+    old.close()
     c.session = session
     c.introduced = false
     c.broken = false
@@ -151,11 +151,11 @@ pub fn Client.reconnect(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sy
 /// Moves to another data center with a new key. Used while signing in, before the key matters.
 priv fn migrate(mut c: Client, dc: i32) needs { Network } fails { Error } {
     let fresh = dial(dc, c.login.test_servers)?
-    errdefer close_conn(move fresh)
+    errdefer fresh.close()
     let login = new_login(mut fresh, dc, c.login.test_servers, c.config.timeout_s)?
     let session = new_session(login)?
     let old = std.mem.replace(mut c.conn, move fresh)
-    close_conn(move old)
+    old.close()
     c.login = login
     c.session = session
     c.introduced = false
@@ -183,7 +183,7 @@ priv fn introduce(o: Config, body: [u8]) -> Vec<u8> {
 /// Packs and sends `body` (or only acknowledgements, if it is empty), returning its message id.
 priv fn Client.post(mut c: Client, body: [u8]) -> i64 needs { std.sys.Net, std.sys.Clock, std.sys.Random } fails { Error } {
     let (id, packet) = c.session.pack(body, random_bytes(32)?, std.sys.Clock.wall().ns)
-    send_packet(mut c.conn, packet)?
+    c.conn.send(packet)?
     c.last_sent_ns = std.sys.Clock.now()
     id
 }
@@ -191,7 +191,7 @@ priv fn Client.post(mut c: Client, body: [u8]) -> i64 needs { std.sys.Net, std.s
 /// Waits for one packet and queues the updates in it; the other events are returned.
 /// `.None` at the deadline.
 priv fn Client.poll(mut c: Client, deadline: u64) -> Option<Vec<Session.Event>> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
-    let packet = recv_packet(mut c.conn, deadline)? ?? { return .None }
+    let packet = c.conn.recv(deadline)? ?? { return .None }
     let events = c.session.open(packet, std.sys.Clock.wall().ns) catch {
         Violation { what } => fail .Protocol { what }
     }

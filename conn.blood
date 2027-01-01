@@ -14,7 +14,7 @@ priv linear struct Conn {
 
 priv fn io_error(e: std.sys.IoError) -> Error { .Io { kind: e.kind } }
 
-priv fn open_conn(addr: std.sys.SocketAddr) -> Conn needs { std.sys.Net, std.sys.Poll } fails { Error } {
+pub fn Conn.open(addr: std.sys.SocketAddr) -> Conn needs { std.sys.Net, std.sys.Poll } fails { Error } {
     let fd = std.sys.Net.connect(addr, .Some(std.os.Timespec { sec: CONNECT_TIMEOUT_S, nsec: 0 })) catch { e => fail io_error(e) }
     errdefer std.sys.Net.close_quiet(move fd)
     std.sys.Net.send(fd, [0xeeu8, 0xee, 0xee, 0xee]) catch { e => fail io_error(e) }
@@ -24,14 +24,14 @@ priv fn open_conn(addr: std.sys.SocketAddr) -> Conn needs { std.sys.Net, std.sys
     Conn { fd: move fd, poller: move poller, rx: std.bytes.Bytes.new() }
 }
 
-priv fn close_conn(move c: Conn) needs { std.sys.Net, std.sys.Poll } {
+pub fn Conn.close(move c: Conn) needs { std.sys.Net, std.sys.Poll } {
     let Conn { fd, poller, rx: _ } = move c
     // Nothing can be done about a poller that fails to close, and the socket must still be closed.
     let _ = try std.sys.Poll.close(mut poller)
     std.sys.Net.close_quiet(move fd)
 }
 
-priv fn send_packet(mut c: Conn, packet: [u8]) needs { std.sys.Net } fails { Error } {
+pub fn Conn.send(mut c: Conn, packet: [u8]) needs { std.sys.Net } fails { Error } {
     let framed = std.bytes.Bytes.with_capacity(packet.len() + 4)
     framed.push_u32_le(packet.len().to_u32())
     framed.push_bytes(packet)
@@ -40,7 +40,7 @@ priv fn send_packet(mut c: Conn, packet: [u8]) needs { std.sys.Net } fails { Err
 
 /// The next packet, or `.None` if none is complete before the monotonic clock reaches
 /// `deadline_ns`. Whatever did arrive is kept for the next call.
-priv fn recv_packet(mut c: Conn, deadline_ns: u64) -> Option<Vec<u8>> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
+pub fn Conn.recv(mut c: Conn, deadline_ns: u64) -> Option<Vec<u8>> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
     while true {
         if c.rx.len() >= 4 {
             let len = std.bytes.load_u32_le(c.rx, 0).to_u64()

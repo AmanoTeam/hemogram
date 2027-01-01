@@ -127,7 +127,7 @@ priv layer Scripted: Server {
 priv layer FakeNet: std.sys.Net needs { std.sys.Net, Server } {
     fn connect(_addr: std.sys.SocketAddr, _timeout: Option<std.os.Timespec>) -> std.os.Fd fails { std.sys.IoError } {
         Server.dial()
-        std.os.from_raw(1000)
+        std.os.Fd.virtual(0) ?? { fail std.sys.IoError { kind: .NotFound, path: "" } }
     }
     fn send(_fd: std.os.Fd, bytes: [u8]) fails { std.sys.IoError } { Server.hear(bytes) }
     fn recv_upto(_fd: std.os.Fd, mut into: std.bytes.Bytes, _max: u64) -> u64 fails { std.sys.IoError } {
